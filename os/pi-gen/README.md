@@ -6,7 +6,7 @@ This path starts with the official Raspberry Pi OS Lite stages and appends a pin
 
 Use a native ARM64 Debian 13 (Trixie) Linux build host with root, loop-device, and mount support. The repository workflow uses a GitHub-hosted ARM64 runner. It builds the image, runs the repository structural validator against the decompressed image, and uploads the compressed image and checksum as a private Actions artifact.
 
-The build suppresses pi-gen's intermediate Stage 2 image export and emits only the final custom-stage image. The workflow runs on pushes to feature/stage-* and can also be started manually. Artifacts are named by commit and retained for 14 days. They are not public releases.
+The build suppresses pi-gen's intermediate Stage 2 image export and emits only the final custom-stage image. The workflow runs on pushes to feature/stage-* and can also be started manually. Artifacts are named by commit and retained for 90 days. They are not public releases.
 
 ## Kiosk account and security
 
