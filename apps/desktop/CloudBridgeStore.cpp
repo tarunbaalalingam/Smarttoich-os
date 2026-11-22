@@ -1,58 +1,194 @@
 #include "CloudBridgeStore.h"
+#include <QDir>
+#include <QFile>
+#include <QFileDevice>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QTimer>
 #include <memory>
 
-namespace { constexpr qsizetype kMaximumReplyBytes = 8 * 1024 * 1024; }
-CloudBridgeStore::CloudBridgeStore(QObject *parent) : QObject(parent), m_network(this) {}
-bool CloudBridgeStore::configured() const {
-    return !qEnvironmentVariable("SMARTTOUCH_BRIDGE_URL").isEmpty()
-        && !qEnvironmentVariable("SMARTTOUCH_BRIDGE_TOKEN").isEmpty();
+namespace {
+constexpr qsizetype kMaximumReplyBytes = 8 * 1024 * 1024;
+
+bool validRelayUrl(const QString &value)
+{
+    const QUrl url(value.trimmed(), QUrl::StrictMode);
+    return url.isValid() && url.scheme() == QStringLiteral("https")
+        && !url.host().isEmpty() && url.userInfo().isEmpty()
+        && url.query().isEmpty() && url.fragment().isEmpty();
 }
+
+bool validDeviceToken(const QString &value)
+{
+    static const QRegularExpression tokenPattern(QStringLiteral("^[A-Za-z0-9_-]{32,128}$"));
+    return tokenPattern.match(value).hasMatch();
+}
+
+QFileDevice::Permissions ownerOnlyFile()
+{
+    return QFileDevice::ReadOwner | QFileDevice::WriteOwner;
+}
+
+QFileDevice::Permissions ownerOnlyDirectory()
+{
+    return QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
+}
+}
+
+CloudBridgeStore::CloudBridgeStore(QObject *parent) : QObject(parent), m_network(this)
+{
+    loadConfiguration();
+}
+
+bool CloudBridgeStore::configured() const
+{
+    return !m_relayUrl.isEmpty() && !m_deviceToken.isEmpty();
+}
+
+QString CloudBridgeStore::relayUrl() const { return m_relayUrl; }
 QString CloudBridgeStore::lastError() const { return m_lastError; }
 int CloudBridgeStore::revision() const { return m_revision; }
-void CloudBridgeStore::setError(const QString &error) {
-    if (m_lastError == error) return;
-    m_lastError = error; emit stateChanged();
+
+QString CloudBridgeStore::configurationPath() const
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)
+        + QStringLiteral("/classroom-bridge.json");
 }
-QUrl CloudBridgeStore::endpoint(QString *error) const {
-    const QString configuredUrl = qEnvironmentVariable("SMARTTOUCH_BRIDGE_URL").trimmed();
-    const QUrl base(configuredUrl);
-    if (base.scheme() != QStringLiteral("https") || base.host().isEmpty()
-        || !base.userInfo().isEmpty() || !base.query().isEmpty() || !base.fragment().isEmpty()) {
-        *error = tr("Set SMARTTOUCH_BRIDGE_URL to a trusted HTTPS relay URL.");
+
+void CloudBridgeStore::loadConfiguration()
+{
+    QFile file(configurationPath());
+    if (file.exists() && file.size() <= 4096 && file.open(QIODevice::ReadOnly)) {
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+        if (parseError.error == QJsonParseError::NoError && document.isObject()) {
+            const QJsonObject object = document.object();
+            const QString relayUrl = object.value(QStringLiteral("relayUrl")).toString().trimmed();
+            const QString deviceToken = object.value(QStringLiteral("deviceToken")).toString().trimmed();
+            if (validRelayUrl(relayUrl) && validDeviceToken(deviceToken)) {
+                m_relayUrl = relayUrl;
+                m_deviceToken = deviceToken;
+                QFile::setPermissions(file.fileName(), ownerOnlyFile());
+                return;
+            }
+        }
+    }
+
+    // Keep support for centrally managed deployments that inject secrets at launch.
+    const QString environmentUrl = qEnvironmentVariable("SMARTTOUCH_BRIDGE_URL").trimmed();
+    const QString environmentToken = qEnvironmentVariable("SMARTTOUCH_BRIDGE_TOKEN").trimmed();
+    if (validRelayUrl(environmentUrl) && validDeviceToken(environmentToken)) {
+        m_relayUrl = environmentUrl;
+        m_deviceToken = environmentToken;
+    }
+}
+
+bool CloudBridgeStore::saveConfiguration(const QString &relayUrl, const QString &deviceToken)
+{
+    const QString normalizedUrl = relayUrl.trimmed();
+    const QString normalizedToken = deviceToken.trimmed();
+    if (!validRelayUrl(normalizedUrl)) {
+        setError(tr("Enter a trusted HTTPS relay base URL without credentials, query, or fragment."));
+        return false;
+    }
+    if (!validDeviceToken(normalizedToken)) {
+        setError(tr("Enter the device token from your relay administrator (32–128 letters, digits, underscores, or hyphens)."));
+        return false;
+    }
+
+    const QString path = configurationPath();
+    const QString directory = QFileInfo(path).absolutePath();
+    if (!QDir().mkpath(directory)
+        || !QFile::setPermissions(directory, ownerOnlyDirectory())) {
+        setError(tr("Cannot create a private cloud settings directory."));
+        return false;
+    }
+
+    QSaveFile file(path);
+    file.setPermissions(ownerOnlyFile());
+    if (!file.open(QIODevice::WriteOnly)) {
+        setError(tr("Cannot write cloud settings to this device."));
+        return false;
+    }
+    const QByteArray data = QJsonDocument(QJsonObject{
+        {QStringLiteral("relayUrl"), normalizedUrl},
+        {QStringLiteral("deviceToken"), normalizedToken}
+    }).toJson(QJsonDocument::Compact);
+    if (file.write(data) != data.size() || !file.commit()
+        || !QFile::setPermissions(path, ownerOnlyFile())) {
+        setError(tr("Cloud settings could not be saved with private file permissions."));
+        return false;
+    }
+
+    m_relayUrl = normalizedUrl;
+    m_deviceToken = normalizedToken;
+    setError({});
+    emit stateChanged();
+    return true;
+}
+
+void CloudBridgeStore::clearConfiguration()
+{
+    const QString path = configurationPath();
+    if (QFile::exists(path) && !QFile::remove(path)) {
+        setError(tr("Cloud settings could not be removed."));
+        return;
+    }
+    m_relayUrl.clear();
+    m_deviceToken.clear();
+    setError({});
+    emit stateChanged();
+}
+
+void CloudBridgeStore::setError(const QString &error)
+{
+    if (m_lastError == error) return;
+    m_lastError = error;
+    emit stateChanged();
+}
+
+QUrl CloudBridgeStore::endpoint(QString *error) const
+{
+    if (!validRelayUrl(m_relayUrl)) {
+        *error = tr("Set a trusted HTTPS relay URL.");
         return {};
     }
-    QUrl result = base;
+    QUrl result(m_relayUrl, QUrl::StrictMode);
     QString path = result.path();
     while (path.endsWith(QLatin1Char('/'))) path.chop(1);
     result.setPath(path + QStringLiteral("/v1/snapshot"));
     return result;
 }
+
 void CloudBridgeStore::fetchSnapshot() { send(true, {}, 0); }
-void CloudBridgeStore::publishSnapshot(const QVariantMap &snapshot, int expectedRevision) {
+
+void CloudBridgeStore::publishSnapshot(const QVariantMap &snapshot, int expectedRevision)
+{
     send(false, snapshot, expectedRevision);
 }
-void CloudBridgeStore::send(bool fetch, const QVariantMap &payload, int expectedRevision) {
+
+void CloudBridgeStore::send(bool fetch, const QVariantMap &payload, int expectedRevision)
+{
     if (m_busy) {
         emit operationFinished(false, tr("A cloud request is already running."), m_revision);
         return;
     }
     QString error;
     const QUrl url = endpoint(&error);
-    const QString token = qEnvironmentVariable("SMARTTOUCH_BRIDGE_TOKEN");
-    static const QRegularExpression tokenPattern(QStringLiteral("^[A-Za-z0-9_-]{32,128}$"));
-    if (!url.isValid() || !tokenPattern.match(token).hasMatch()) {
-        setError(error.isEmpty() ? tr("Set SMARTTOUCH_BRIDGE_TOKEN in the protected service environment.") : error);
+    if (!url.isValid() || !validDeviceToken(m_deviceToken)) {
+        setError(error.isEmpty() ? tr("Set the device token provided by your relay administrator.") : error);
         emit operationFinished(false, m_lastError, m_revision);
         return;
     }
+
     QNetworkRequest request(url);
-    request.setRawHeader("Authorization", QByteArray("Bearer ") + token.toUtf8());
+    request.setRawHeader("Authorization", QByteArray("Bearer ") + m_deviceToken.toUtf8());
     request.setRawHeader("Accept", "application/json");
     request.setRawHeader("Cache-Control", "no-store");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
