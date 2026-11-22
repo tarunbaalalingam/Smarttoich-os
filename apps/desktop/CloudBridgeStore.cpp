@@ -63,19 +63,25 @@ QString CloudBridgeStore::configurationPath() const
 
 void CloudBridgeStore::loadConfiguration()
 {
-    QFile file(configurationPath());
-    if (file.exists() && file.size() <= 4096 && file.open(QIODevice::ReadOnly)) {
-        QJsonParseError parseError;
-        const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
-        if (parseError.error == QJsonParseError::NoError && document.isObject()) {
-            const QJsonObject object = document.object();
-            const QString relayUrl = object.value(QStringLiteral("relayUrl")).toString().trimmed();
-            const QString deviceToken = object.value(QStringLiteral("deviceToken")).toString().trimmed();
-            if (validRelayUrl(relayUrl) && validDeviceToken(deviceToken)) {
-                m_relayUrl = relayUrl;
-                m_deviceToken = deviceToken;
-                QFile::setPermissions(file.fileName(), ownerOnlyFile());
-                return;
+    const QString path = configurationPath();
+    const QString directory = QFileInfo(path).absolutePath();
+    const bool privateDirectoryReady = QDir().mkpath(directory)
+        && QFile::setPermissions(directory, ownerOnlyDirectory());
+    if (privateDirectoryReady) {
+        QFile file(path);
+        if (file.exists() && file.size() <= 4096 && file.open(QIODevice::ReadOnly)) {
+            QJsonParseError parseError;
+            const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+            if (parseError.error == QJsonParseError::NoError && document.isObject()) {
+                const QJsonObject object = document.object();
+                const QString relayUrl = object.value(QStringLiteral("relayUrl")).toString().trimmed();
+                const QString deviceToken = object.value(QStringLiteral("deviceToken")).toString().trimmed();
+                if (validRelayUrl(relayUrl) && validDeviceToken(deviceToken)
+                    && QFile::setPermissions(file.fileName(), ownerOnlyFile())) {
+                    m_relayUrl = relayUrl;
+                    m_deviceToken = deviceToken;
+                    return;
+                }
             }
         }
     }
