@@ -86,8 +86,8 @@
   {
     "id": "security",
     "name": "Security and User Management",
-    "description": "Manage users, access and recovery",
-    "available": false
+    "description": "Manage local SmartTouch profiles with roles and protected PIN credentials",
+    "available": true
   },
   {
     "id": "originality-lab",

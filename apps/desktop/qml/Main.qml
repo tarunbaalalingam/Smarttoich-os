@@ -148,7 +148,7 @@ ApplicationWindow {
                         height: moduleGrid.cellHeight - 12
                         hoverEnabled: true
                         onClicked: {
-                            if (modelData.id === "accessibility" && modelData.available) {
+                            if (modelData.id === "security" && modelData.available) {\n                                pageStack.push(securityPage)\n                                securityStore.refresh()\n                            } else if (modelData.id === "accessibility" && modelData.available) {
                                 pageStack.push(accessibilityPage)
                             } else if (modelData.id === "first-boot" && modelData.available) {
                                 pageStack.push(firstBootPage)
@@ -2172,6 +2172,73 @@ ApplicationWindow {
                     wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
                 Item { Layout.fillHeight: true }
+            }
+        }
+    }
+
+
+    Component {
+        id: securityPage
+        Item {
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 14
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
+                    Label { text: qsTr("Security and Users"); color: "#f3f6f8"; font.pixelSize: 26 * accessibilityStore.textScale; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                }
+                Label {
+                    text: qsTr("Create local SmartTouch profiles for classroom organization. These profiles do not create Linux accounts or change operating-system permissions.")
+                    color: "#b8c8d0"; font.pixelSize: 15 * accessibilityStore.textScale
+                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    TextField { id: profileName; placeholderText: qsTr("Name"); maximumLength: 64; Layout.fillWidth: true; Accessible.name: qsTr("Profile name") }
+                    ComboBox { id: profileRole; model: [qsTr("Teacher"), qsTr("Student")]; Accessible.name: qsTr("Profile role") }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    TextField { id: profilePin; placeholderText: qsTr("Passphrase (10+ characters)"); echoMode: TextInput.Password; maximumLength: 128; Layout.fillWidth: true; Accessible.name: qsTr("Profile passphrase") }
+                    Button {
+                        text: qsTr("Add profile")
+                        Accessible.name: qsTr("Add local profile")
+                        onClicked: {
+                            if (securityStore.addProfile(profileName.text, profileRole.currentIndex === 0 ? "teacher" : "student", profilePin.text)) {
+                                profileName.clear(); profilePin.clear(); securityStore.refresh()
+                            }
+                        }
+                    }
+                }
+                Label { text: securityStore.lastError; visible: text.length > 0; color: "#ffb4a8"; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                ListView {
+                    id: profilesView
+                    Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+                    model: securityStore.profiles; spacing: 8
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: profilesView.width; height: 68; radius: 10; color: "#243b47"
+                        RowLayout {
+                            anchors.fill: parent; anchors.margins: 12
+                            ColumnLayout {
+                                Layout.fillWidth: true; spacing: 2
+                                Label { text: modelData.name; color: "#f3f6f8"; font.pixelSize: 16 * accessibilityStore.textScale; font.bold: true }
+                                Label { text: modelData.role; color: "#b8c8d0"; font.pixelSize: 13 * accessibilityStore.textScale }
+                            }
+                            Button { text: qsTr("Remove"); Accessible.name: qsTr("Remove profile %1").arg(modelData.name); onClicked: securityStore.removeProfile(modelData.id) }
+                        }
+                    }
+                    Label { anchors.centerIn: parent; visible: profilesView.count === 0; text: qsTr("No local profiles yet."); color: "#b8c8d0" }
+                }
+                Label {
+                    text: qsTr("Passphrases are stored as salted PBKDF2-SHA-256 digests in a user-only local file. Profiles are not authentication for Linux or cloud services.")
+                    color: "#9fb4c2"; font.pixelSize: 13 * accessibilityStore.textScale
+                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
             }
         }
     }
