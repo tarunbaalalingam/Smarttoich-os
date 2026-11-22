@@ -22,6 +22,8 @@ qt_add_executable(smarttouch-desktop
     AccessibilityStore.h
     SecurityStore.cpp
     SecurityStore.h
+    OriginalityStore.cpp
+    OriginalityStore.h
     ExplainStore.cpp
     ExplainStore.h
 )

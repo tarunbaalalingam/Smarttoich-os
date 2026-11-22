@@ -148,7 +148,7 @@ ApplicationWindow {
                         height: moduleGrid.cellHeight - 12
                         hoverEnabled: true
                         onClicked: {
-                            if (modelData.id === "security" && modelData.available) {
+                            if (modelData.id === "originality-lab" && modelData.available) {\n                                pageStack.push(originalityPage)\n                                originalityStore.load(lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : "")\n                            } else if (modelData.id === "security" && modelData.available) {
                                 pageStack.push(securityPage)
                                 securityStore.refresh()
                             } else if (modelData.id === "accessibility" && modelData.available) {
@@ -2239,6 +2239,107 @@ ApplicationWindow {
                 }
                 Label {
                     text: qsTr("Passphrases are stored as salted PBKDF2-SHA-256 digests in a user-only local file. Profiles are not authentication for Linux or cloud services.")
+                    color: "#9fb4c2"; font.pixelSize: 13 * accessibilityStore.textScale
+                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+            }
+        }
+    }
+
+
+    Component {
+        id: originalityPage
+        Item {
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 20
+                spacing: 10
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
+                    Label { text: qsTr("Originality Lab"); color: "#f3f6f8"; font.pixelSize: 26 * accessibilityStore.textScale; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                }
+                Label {
+                    text: qsTr("Record where lesson materials came from and keep a dated, teacher-entered revision history.")
+                    color: "#b8c8d0"; font.pixelSize: 15 * accessibilityStore.textScale
+                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                ComboBox {
+                    id: originalityLesson
+                    Layout.fillWidth: true; Layout.maximumWidth: 720
+                    model: lessonStore.lessons; textRole: "title"
+                    Accessible.name: qsTr("Lesson for source and revision records")
+                    onActivated: originalityStore.load(lessonStore.lessons[currentIndex].id)
+                }
+                Label {
+                    visible: lessonStore.lessons.length === 0
+                    text: qsTr("Create a LessonSpace workspace before recording sources.")
+                    color: "#ffcf70"; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    TextField { id: sourceTitle; placeholderText: qsTr("Source title (required)"); maximumLength: 160; Layout.fillWidth: true; Accessible.name: qsTr("Source title") }
+                    TextField { id: sourceCreator; placeholderText: qsTr("Author or organization"); maximumLength: 120; Layout.fillWidth: true; Accessible.name: qsTr("Source author or organization") }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    TextField { id: sourceUrl; placeholderText: qsTr("HTTPS or HTTP link (optional)"); maximumLength: 512; Layout.fillWidth: true; Accessible.name: qsTr("Source web link") }
+                    Button {
+                        text: qsTr("Add source"); enabled: lessonStore.lessons.length > 0
+                        Accessible.name: qsTr("Save source citation")
+                        onClicked: {
+                            if (originalityStore.addSource(sourceTitle.text, sourceCreator.text, sourceUrl.text)) {
+                                sourceTitle.clear(); sourceCreator.clear(); sourceUrl.clear()
+                            }
+                        }
+                    }
+                }
+                TextField {
+                    id: revisionText; Layout.fillWidth: true
+                    placeholderText: qsTr("Revision note (what changed or was reviewed)")
+                    maximumLength: 240; Accessible.name: qsTr("Lesson revision note")
+                }
+                Button {
+                    text: qsTr("Record revision"); enabled: lessonStore.lessons.length > 0
+                    Accessible.name: qsTr("Record lesson revision")
+                    onClicked: { if (originalityStore.addRevision(revisionText.text)) revisionText.clear() }
+                }
+                Label { text: originalityStore.lastError; visible: text.length > 0; color: "#ffb4a8"; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                SplitView {
+                    Layout.fillWidth: true; Layout.fillHeight: true; orientation: Qt.Horizontal
+                    ListView {
+                        SplitView.preferredWidth: parent.width * 0.48
+                        clip: true; model: originalityStore.sources; spacing: 6
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: parent.width; height: sourceInfo.implicitHeight + 18; radius: 8; color: "#243b47"
+                            ColumnLayout {
+                                id: sourceInfo; anchors.fill: parent; anchors.margins: 9; spacing: 3
+                                Label { text: modelData.title; color: "#f3f6f8"; font.bold: true; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                                Label { text: modelData.creator; color: "#c2d0d7"; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                                Label { text: modelData.url; color: "#8cd4f5"; wrapMode: Text.Wrap; Layout.fillWidth: true; visible: text.length > 0 }
+                            }
+                        }
+                    }
+                    ListView {
+                        SplitView.preferredWidth: parent.width * 0.52
+                        clip: true; model: originalityStore.revisions; spacing: 6
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: parent.width; height: revisionInfo.implicitHeight + 18; radius: 8; color: "#243b47"
+                            ColumnLayout {
+                                id: revisionInfo; anchors.fill: parent; anchors.margins: 9; spacing: 3
+                                Label { text: modelData.date; color: "#8cd4f5"; font.pixelSize: 12 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                                Label { text: modelData.note; color: "#f3f6f8"; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                            }
+                        }
+                    }
+                }
+                Label {
+                    text: qsTr("Records are manually entered and stored locally. They do not determine authorship, detect plagiarism, or certify originality.")
                     color: "#9fb4c2"; font.pixelSize: 13 * accessibilityStore.textScale
                     wrapMode: Text.Wrap; Layout.fillWidth: true
                 }

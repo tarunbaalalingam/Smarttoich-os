@@ -92,7 +92,7 @@
   {
     "id": "originality-lab",
     "name": "SmartTouch Originality Lab",
-    "description": "Track sources and revision history",
-    "available": false
+    "description": "Record source citations and a dated lesson revision history",
+    "available": true
   }
 ]
