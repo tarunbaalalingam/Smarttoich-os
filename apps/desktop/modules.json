@@ -8,8 +8,8 @@
   {
     "id": "board",
     "name": "SmartTouch Board",
-    "description": "Touch-first whiteboard",
-    "available": false
+    "description": "Draw and save a local touch whiteboard",
+    "available": true
   },
   {
     "id": "lesson-space",
