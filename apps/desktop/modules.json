@@ -86,7 +86,7 @@
   {
     "id": "security",
     "name": "Security and User Management",
-    "description": "Manage local SmartTouch profiles with roles and protected PIN credentials",
+    "description": "Manage local SmartTouch profiles with roles and protected passphrase digests",
     "available": true
   },
   {

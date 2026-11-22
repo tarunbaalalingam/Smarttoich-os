@@ -6,10 +6,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QCryptographicHash>
 #include <QPasswordDigestor>
 #include <QRandomGenerator>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <algorithm>
 #include <QUuid>
 #include <openssl/evp.h>
 #include <openssl/rand.h>
@@ -23,7 +25,7 @@ QByteArray derive(const QString &passphrase, const QByteArray &salt, int iterati
 {
     return QPasswordDigestor::deriveKeyPbkdf2(QCryptographicHash::Sha256, passphrase.toUtf8(), salt, iterations, 32);
 }
-bool crypt(const QByteArray &input, const QByteArray &key, bool encrypt, QByteArray *output)
+bool crypt(const QByteArray &input, const QByteArray &key, bool encrypt, QByteArray *output, const QByteArray &aad = {})
 {
     if (encrypt) {
         QByteArray nonce(12, Qt::Uninitialized);
@@ -121,7 +123,7 @@ bool BackupStore::createBackup(const QString &targetFolder, const QString &passp
         const QByteArray plain = input.read(kMaxFile + 1);
         if (plain.size() != info.size()) { fail(tr("A data file changed or could not be read completely.")); return false; }
         QByteArray encrypted;
-        if (!crypt(plain, key, true, &encrypted)) { fail(tr("Encryption failed.")); return false; }
+        if (!crypt(plain, key, true, &encrypted, QByteArray("file:") + relative.toUtf8())) { fail(tr("Encryption failed.")); return false; }
         const QString id = QStringLiteral("%1").arg(count, 6, 10, QLatin1Char('0'));
         if (!writeAtomic(backupPath + QStringLiteral("/files/") + id + QStringLiteral(".bin"), encrypted)) {
             fail(tr("Could not write an encrypted backup file.")); return false;
@@ -132,7 +134,7 @@ bool BackupStore::createBackup(const QString &targetFolder, const QString &passp
     }
     const QByteArray manifestBytes = QJsonDocument(manifest).toJson(QJsonDocument::Compact);
     QByteArray encryptedManifest;
-    if (manifestBytes.size() > 1024 * 1024 || !crypt(manifestBytes, key, true, &encryptedManifest)
+    if (manifestBytes.size() > 1024 * 1024 || !crypt(manifestBytes, key, true, &encryptedManifest, QByteArray("manifest"))
         || !writeAtomic(backupPath + QStringLiteral("/manifest.bin"), encryptedManifest)) {
         fail(tr("Could not save the encrypted backup manifest.")); return false;
     }
@@ -158,7 +160,7 @@ bool BackupStore::restoreBackup(const QString &backupFolder, const QString &targ
     QFile manifestFile(backup + QStringLiteral("/manifest.bin"));
     if (!manifestFile.open(QIODevice::ReadOnly) || manifestFile.size() > 2 * 1024 * 1024) { fail(tr("Backup manifest is missing or too large.")); return false; }
     QByteArray manifestPlain;
-    if (!crypt(manifestFile.readAll(), key, false, &manifestPlain)) { fail(tr("Passphrase is incorrect or the backup manifest is damaged.")); return false; }
+    if (!crypt(manifestFile.readAll(), key, false, &manifestPlain, QByteArray("manifest"))) { fail(tr("Passphrase is incorrect or the backup manifest is damaged.")); return false; }
     QJsonParseError parseError;
     const auto manifestDoc = QJsonDocument::fromJson(manifestPlain, &parseError);
     if (parseError.error != QJsonParseError::NoError || !manifestDoc.isArray() || manifestDoc.array().size() > kMaxFiles) {
@@ -173,13 +175,13 @@ bool BackupStore::restoreBackup(const QString &backupFolder, const QString &targ
         const QString relative = entry.value(QStringLiteral("path")).toString();
         const QString id = entry.value(QStringLiteral("id")).toString();
         const qint64 expectedSize = static_cast<qint64>(entry.value(QStringLiteral("size")).toDouble(-1));
-        if (!safeRelativePath(relative) || id.size() != 6 || expectedSize < 0 || expectedSize > kMaxFile
+        if (!safeRelativePath(relative) || id.size() != 6 || !std::all_of(id.cbegin(), id.cend(), [](QChar c) { return c.isDigit(); }) || expectedSize < 0 || expectedSize > kMaxFile
             || total + expectedSize > kMaxTotal || ++count > kMaxFiles) { fail(tr("Backup manifest entry failed safety checks.")); return false; }
         const QString encryptedPath = backup + QStringLiteral("/files/") + id + QStringLiteral(".bin");
         QFile encryptedFile(encryptedPath);
         if (!encryptedFile.open(QIODevice::ReadOnly) || encryptedFile.size() > kMaxFile + 64) { fail(tr("Encrypted data file is missing or too large.")); return false; }
         QByteArray plain;
-        if (!crypt(encryptedFile.readAll(), key, false, &plain) || plain.size() != expectedSize) { fail(tr("A backup file failed authentication.")); return false; }
+        if (!crypt(encryptedFile.readAll(), key, false, &plain, QByteArray("file:") + relative.toUtf8()) || plain.size() != expectedSize) { fail(tr("A backup file failed authentication.")); return false; }
         const QString outputPath = recovery + QLatin1Char('/') + relative;
         QDir().mkpath(QFileInfo(outputPath).absolutePath());
         if (!writeAtomic(outputPath, plain)) { fail(tr("Could not write recovered data.")); return false; }

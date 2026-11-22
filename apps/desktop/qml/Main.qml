@@ -148,7 +148,9 @@ ApplicationWindow {
                         height: moduleGrid.cellHeight - 12
                         hoverEnabled: true
                         onClicked: {
-                            if (modelData.id === "backup-recovery" && modelData.available) {\n                                pageStack.push(backupPage)\n                            } else if (modelData.id === "originality-lab" && modelData.available) {
+                            if (modelData.id === "backup-recovery" && modelData.available) {
+                                pageStack.push(backupPage)
+                            } else if (modelData.id === "originality-lab" && modelData.available) {
                                 pageStack.push(originalityPage)
                                 originalityStore.load(lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : "")
                             } else if (modelData.id === "security" && modelData.available) {
