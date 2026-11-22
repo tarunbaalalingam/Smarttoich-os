@@ -60,140 +60,314 @@ ApplicationWindow {
         }
     }
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 24
-        spacing: 14
-
-        RowLayout {
-            Layout.fillWidth: true
-
-            Label {
-                text: qsTr("Your classroom")
-                color: "#f3f6f8"
-                font.pixelSize: 26
-                font.bold: true
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            Label {
-                text: qsTr("Modules")
-                color: "#9fb4c2"
-                font.pixelSize: 16
-            }
-        }
+    footer: Rectangle {
+        height: 48
+        color: "#172631"
 
         Label {
-            text: qsTr("Choose a workspace. Planned modules are shown so the project layout is clear.")
-            color: "#aebdc6"
-            font.pixelSize: 16
-            wrapMode: Text.Wrap
-            Layout.fillWidth: true
+            anchors.fill: parent
+            anchors.leftMargin: 18
+            anchors.rightMargin: 18
+            verticalAlignment: Text.AlignVCenter
+            text: window.statusMessage
+            color: "#bdcbd2"
+            font.pixelSize: 14
+            elide: Text.ElideRight
         }
+    }
 
-        GridView {
-            id: moduleGrid
+    StackView {
+        id: pageStack
+        anchors.fill: parent
+        initialItem: homePage
+    }
 
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            model: moduleCatalog
-            cellWidth: width >= 1100 ? width / 4 : (width >= 760 ? width / 3 : width / 2)
-            cellHeight: 156
-            boundsBehavior: Flickable.StopAtBounds
+    Component {
+        id: homePage
 
-            ScrollBar.vertical: ScrollBar {
-                policy: ScrollBar.AsNeeded
-            }
-
-            delegate: Button {
-                id: moduleButton
-
-                required property var modelData
-
-                width: moduleGrid.cellWidth - 12
-                height: moduleGrid.cellHeight - 12
-                hoverEnabled: true
-                onClicked: {
-                    if (modelData.available) {
-                        window.statusMessage = qsTr("The desktop shell is running.")
-                    } else {
-                        window.statusMessage = modelData.name + qsTr(" is planned and is not available in this build.")
-                    }
-                }
-
-                background: Rectangle {
-                    radius: 16
-                    color: moduleButton.down
-                           ? "#35546a"
-                           : (moduleButton.hovered ? "#294357" : "#1b2a35")
-                    border.color: modelData.available ? "#4f9a91" : "#31434f"
-                    border.width: modelData.available ? 2 : 1
-                }
-
-                contentItem: ColumnLayout {
-                    spacing: 8
-
-                    Label {
-                        text: modelData.name
-                        color: "#f3f6f8"
-                        font.pixelSize: 18
-                        font.bold: true
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-
-                    Label {
-                        text: modelData.description
-                        color: "#b3c2ca"
-                        font.pixelSize: 14
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-
-                    Label {
-                        text: modelData.available ? qsTr("Foundation") : qsTr("Planned")
-                        color: modelData.available ? "#7cd0bd" : "#9baab3"
-                        font.pixelSize: 12
-                        font.bold: true
-                    }
-                }
-
-                Accessible.name: modelData.name
-                Accessible.description: modelData.description
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            height: 48
-            radius: 12
-            color: "#172631"
-
-            Label {
-                id: statusLabel
-
+        Item {
+            ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
-                verticalAlignment: Text.AlignVCenter
-                text: window.statusMessage
-                color: "#bdcbd2"
-                font.pixelSize: 14
-                elide: Text.ElideRight
+                anchors.margins: 24
+                spacing: 14
+
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    Label {
+                        text: qsTr("Your classroom")
+                        color: "#f3f6f8"
+                        font.pixelSize: 26
+                        font.bold: true
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+
+                    Label {
+                        text: qsTr("Modules")
+                        color: "#9fb4c2"
+                        font.pixelSize: 16
+                    }
+                }
+
+                Label {
+                    text: qsTr("Choose a workspace. Planned modules are marked clearly.")
+                    color: "#aebdc6"
+                    font.pixelSize: 16
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+
+                GridView {
+                    id: moduleGrid
+
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: moduleCatalog
+                    cellWidth: width >= 1100 ? width / 4 : (width >= 760 ? width / 3 : width / 2)
+                    cellHeight: 156
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                    }
+
+                    delegate: Button {
+                        id: moduleButton
+
+                        required property var modelData
+
+                        width: moduleGrid.cellWidth - 12
+                        height: moduleGrid.cellHeight - 12
+                        hoverEnabled: true
+                        onClicked: {
+                            if (modelData.id === "board" && modelData.available) {
+                                pageStack.push(boardPage)
+                                window.statusMessage = qsTr("SmartTouch Board opened")
+                            } else if (modelData.id === "desktop") {
+                                window.statusMessage = qsTr("The desktop shell is running.")
+                            } else if (!modelData.available) {
+                                window.statusMessage = modelData.name + qsTr(" is planned and is not available in this build.")
+                            }
+                        }
+
+                        background: Rectangle {
+                            radius: 16
+                            color: moduleButton.down
+                                   ? "#35546a"
+                                   : (moduleButton.hovered ? "#294357" : "#1b2a35")
+                            border.color: modelData.available ? "#4f9a91" : "#31434f"
+                            border.width: modelData.available ? 2 : 1
+                        }
+
+                        contentItem: ColumnLayout {
+                            spacing: 8
+
+                            Label {
+                                text: modelData.name
+                                color: "#f3f6f8"
+                                font.pixelSize: 18
+                                font.bold: true
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            Label {
+                                text: modelData.description
+                                color: "#b3c2ca"
+                                font.pixelSize: 14
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            Label {
+                                text: modelData.available ? qsTr("Available") : qsTr("Planned")
+                                color: modelData.available ? "#7cd0bd" : "#9baab3"
+                                font.pixelSize: 12
+                                font.bold: true
+                            }
+                        }
+
+                        Accessible.name: modelData.name
+                        Accessible.description: modelData.description
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: boardPage
+
+        Item {
+            id: boardRoot
+
+            property var strokes: []
+            property string inkColor: "#18324a"
+
+            Component.onCompleted: {
+                strokes = boardStore.loadBoard()
+                if (boardStore.lastError().length > 0) {
+                    window.statusMessage = boardStore.lastError()
+                }
             }
 
-            Connections {
-                target: window
-                function onStatusMessageChanged() {
-                    statusLabel.text = window.statusMessage
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 12
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    Button {
+                        text: qsTr("Back")
+                        onClicked: pageStack.pop()
+                        Accessible.name: qsTr("Return to desktop")
+                    }
+
+                    Button {
+                        text: qsTr("Save")
+                        onClicked: {
+                            if (boardStore.saveBoard(boardRoot.strokes)) {
+                                window.statusMessage = qsTr("Board saved on this device")
+                            } else {
+                                window.statusMessage = boardStore.lastError()
+                            }
+                        }
+                    }
+
+                    Button {
+                        text: qsTr("Clear")
+                        onClicked: {
+                            boardRoot.strokes = []
+                            drawingCanvas.requestPaint()
+                            window.statusMessage = qsTr("Canvas cleared. Save to replace the saved board.")
+                        }
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+
+                    Button {
+                        text: qsTr("Ink")
+                        onClicked: boardRoot.inkColor = "#18324a"
+                    }
+
+                    Button {
+                        text: qsTr("Red")
+                        onClicked: boardRoot.inkColor = "#b8323c"
+                    }
+
+                    Button {
+                        text: qsTr("Green")
+                        onClicked: boardRoot.inkColor = "#1f7a68"
+                    }
+                }
+
+                Label {
+                    text: qsTr("Draw with touch or a mouse. Save stores this board locally.")
+                    color: "#aebdc6"
+                    font.pixelSize: 14
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 12
+                    color: "#f7f7f2"
+                    clip: true
+
+                    Canvas {
+                        id: drawingCanvas
+                        anchors.fill: parent
+                        anchors.margins: 2
+
+                        onPaint: {
+                            const context = getContext("2d")
+                            context.clearRect(0, 0, width, height)
+                            context.fillStyle = "#f7f7f2"
+                            context.fillRect(0, 0, width, height)
+
+                            for (let strokeIndex = 0; strokeIndex < boardRoot.strokes.length; ++strokeIndex) {
+                                const stroke = boardRoot.strokes[strokeIndex]
+                                const points = stroke.points
+                                if (!points || points.length === 0)
+                                    continue
+
+                                context.beginPath()
+                                context.strokeStyle = stroke.color
+                                context.fillStyle = stroke.color
+                                context.lineWidth = Math.max(2, stroke.width * width)
+                                context.lineCap = "round"
+                                context.lineJoin = "round"
+
+                                const first = points[0]
+                                context.moveTo(first.x * width, first.y * height)
+
+                                if (points.length === 1) {
+                                    context.arc(first.x * width, first.y * height,
+                                                context.lineWidth / 2, 0, Math.PI * 2)
+                                    context.fill()
+                                } else {
+                                    for (let pointIndex = 1; pointIndex < points.length; ++pointIndex) {
+                                        const point = points[pointIndex]
+                                        context.lineTo(point.x * width, point.y * height)
+                                    }
+                                    context.stroke()
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            preventStealing: true
+
+                            function normalizedPoint(x, y) {
+                                return {
+                                    "x": Math.max(0, Math.min(1, x / width)),
+                                    "y": Math.max(0, Math.min(1, y / height))
+                                }
+                            }
+
+                            onPressed: function(mouse) {
+                                const nextStrokes = boardRoot.strokes.slice()
+                                nextStrokes.push({
+                                    "color": boardRoot.inkColor,
+                                    "width": 0.004,
+                                    "points": [normalizedPoint(mouse.x, mouse.y)]
+                                })
+                                boardRoot.strokes = nextStrokes
+                                drawingCanvas.requestPaint()
+                            }
+
+                            onPositionChanged: function(mouse) {
+                                if (!pressed || boardRoot.strokes.length === 0)
+                                    return
+
+                                const nextStrokes = boardRoot.strokes.slice()
+                                const currentStroke = nextStrokes.pop()
+                                const nextPoints = currentStroke.points.slice()
+                                nextPoints.push(normalizedPoint(mouse.x, mouse.y))
+                                nextStrokes.push({
+                                    "color": currentStroke.color,
+                                    "width": currentStroke.width,
+                                    "points": nextPoints
+                                })
+                                boardRoot.strokes = nextStrokes
+                                drawingCanvas.requestPaint()
+                            }
+                        }
+                    }
                 }
             }
         }
