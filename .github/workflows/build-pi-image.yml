@@ -1,0 +1,64 @@
+name: SmartTouch Pi image
+
+on:
+  push:
+    branches:
+      - "feature/stage-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smarttouch-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and validate Raspberry Pi 4 ARM64 image
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - name: Check out the feature checkpoint
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Install pi-gen host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y coreutils quilt parted qemu-user-binfmt debootstrap zerofree zip dosfstools e2fsprogs libarchive-tools libcap2-bin grep rsync xz-utils file git curl bc gpg pigz xxd arch-test bmap-tools kmod
+
+      - name: Fetch pinned Raspberry Pi OS image builder
+        run: |
+          git clone https://github.com/RPi-Distro/pi-gen.git pi-gen
+          git -C pi-gen checkout --detach "$(cat os/pi-gen/pi-gen.commit)"
+          cp os/pi-gen/config pi-gen/config
+          mkdir -p pi-gen/work pi-gen/deploy
+
+      - name: Build SmartTouch OS image
+        run: |
+          sudo --preserve-env=GITHUB_WORKSPACE bash -c 'cd "$GITHUB_WORKSPACE/pi-gen" && ./build.sh'
+        env:
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+
+      - name: Validate image and calculate checksum
+        run: |
+          set -euo pipefail
+          image="$(find pi-gen/deploy -maxdepth 1 -type f -name '*-smarttouch.img.xz' -print -quit)"
+          test -n "$image"
+          xz --decompress --stdout "$image" > /tmp/SmartTouch-OS.img
+          python3 tools/validate-image.py /tmp/SmartTouch-OS.img
+          sha256sum "$image" > "$image.sha256"
+          rm -f /tmp/SmartTouch-OS.img
+          printf 'Image: %s\n' "$image"
+          cat "$image.sha256"
+
+      - name: Upload private per-commit image artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SmartTouch-OS-${{ github.sha }}
+          path: |
+            pi-gen/deploy/*-smarttouch.img.xz
+            pi-gen/deploy/*-smarttouch.img.xz.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
