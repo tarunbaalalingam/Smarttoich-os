@@ -151,6 +151,9 @@ ApplicationWindow {
                                 pageStack.push(lessonSpacePage)
                                 lessonStore.refresh()
                                 window.statusMessage = qsTr("SmartTouch LessonSpace opened")
+                            } else if (modelData.id === "lesson-memory" && modelData.available) {
+                                pageStack.push(memoryPage)
+                                window.statusMessage = qsTr("SmartTouch Lesson Memory opened")
                             } else if (modelData.id === "desktop") {
                                 window.statusMessage = qsTr("The desktop shell is running.")
                             } else if (!modelData.available) {
@@ -344,6 +347,116 @@ ApplicationWindow {
                         text: qsTr("No lessons yet. Create a workspace above.")
                         color: "#aebdc6"
                         font.pixelSize: 16
+                    }
+                }
+            }
+        }
+    }
+
+
+    Component {
+        id: memoryPage
+        Item {
+            id: memoryRoot
+            property string selectedLessonId: lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : ""
+            property var results: []
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 14
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
+                    Label { text: qsTr("Lesson Memory"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                }
+                Label {
+                    text: qsTr("Save short notes inside a lesson and search them offline.")
+                    color: "#aebdc6"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                ComboBox {
+                    id: lessonPicker
+                    Layout.fillWidth: true
+                    model: lessonStore.lessons
+                    textRole: "title"
+                    valueRole: "id"
+                    Accessible.name: qsTr("Lesson for notes")
+                    onCurrentValueChanged: memoryRoot.selectedLessonId = currentValue || ""
+                    Component.onCompleted: currentIndex = count > 0 ? 0 : -1
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    TextField {
+                        id: memoryTitle
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("Note title")
+                        Accessible.name: qsTr("Note title")
+                        maximumLength: 100
+                    }
+                    Button {
+                        text: qsTr("Save note")
+                        enabled: memoryRoot.selectedLessonId.length > 0
+                        Accessible.name: qsTr("Save lesson note")
+                        onClicked: {
+                            if (memoryStore.saveNote(memoryRoot.selectedLessonId, memoryTitle.text, memoryBody.text)) {
+                                memoryTitle.clear()
+                                memoryBody.clear()
+                                memoryRoot.results = memoryStore.search(memoryRoot.selectedLessonId, memoryQuery.text)
+                                window.statusMessage = qsTr("Note saved on this device")
+                            } else {
+                                window.statusMessage = memoryStore.lastError
+                            }
+                        }
+                    }
+                }
+                TextArea {
+                    id: memoryBody
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 110
+                    placeholderText: qsTr("Write a short lesson note")
+                    Accessible.name: qsTr("Lesson note")
+                    wrapMode: TextEdit.Wrap
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    TextField {
+                        id: memoryQuery
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("Search this lesson")
+                        Accessible.name: qsTr("Search lesson notes")
+                        onAccepted: memoryRoot.results = memoryStore.search(memoryRoot.selectedLessonId, text)
+                    }
+                    Button {
+                        text: qsTr("Search")
+                        enabled: memoryRoot.selectedLessonId.length > 0
+                        onClicked: memoryRoot.results = memoryStore.search(memoryRoot.selectedLessonId, memoryQuery.text)
+                    }
+                }
+                Label {
+                    text: memoryStore.lastError
+                    color: "#ffb4a8"; visible: text.length > 0; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                ListView {
+                    id: memoryResults
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: memoryRoot.results
+                    spacing: 8
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: memoryResults.width
+                        height: Math.max(78, noteLayout.implicitHeight + 20)
+                        radius: 12
+                        color: "#1b2a35"
+                        ColumnLayout {
+                            id: noteLayout
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            Label { text: modelData.title; color: "#f3f6f8"; font.pixelSize: 18; font.bold: true; Layout.fillWidth: true }
+                            Label { text: modelData.body; color: "#b3c2ca"; font.pixelSize: 15; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                        }
                     }
                 }
             }

@@ -20,8 +20,8 @@
   {
     "id": "lesson-memory",
     "name": "SmartTouch Lesson Memory",
-    "description": "Search saved lesson material",
-    "available": false
+    "description": "Save and search offline lesson notes",
+    "available": true
   },
   {
     "id": "continuity",
