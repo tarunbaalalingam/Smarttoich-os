@@ -1,6 +1,7 @@
 #include "BoardStore.h"
 #include "LessonStore.h"
 #include "MemoryStore.h"
+#include "ContinuityStore.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -62,11 +63,13 @@ int main(int argc, char *argv[])
     BoardStore boardStore;
     LessonStore lessonStore;
     MemoryStore memoryStore;
+    ContinuityStore continuityStore;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("moduleCatalog"), loadModuleCatalog());
     engine.rootContext()->setContextProperty(QStringLiteral("boardStore"), &boardStore);
     engine.rootContext()->setContextProperty(QStringLiteral("lessonStore"), &lessonStore);
     engine.rootContext()->setContextProperty(QStringLiteral("memoryStore"), &memoryStore);
+    engine.rootContext()->setContextProperty(QStringLiteral("continuityStore"), &continuityStore);
     engine.load(QUrl(QStringLiteral("qrc:/smarttouch/qml/Main.qml")));
 
     if (engine.rootObjects().isEmpty()) {

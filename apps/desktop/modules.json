@@ -26,8 +26,8 @@
   {
     "id": "continuity",
     "name": "SmartTouch Continuity System",
-    "description": "Save and restore lesson handoffs",
-    "available": false
+    "description": "Save and restore lesson and whiteboard handoffs",
+    "available": true
   },
   {
     "id": "classroom-bridge",

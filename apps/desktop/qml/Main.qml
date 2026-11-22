@@ -154,6 +154,10 @@ ApplicationWindow {
                             } else if (modelData.id === "lesson-memory" && modelData.available) {
                                 pageStack.push(memoryPage)
                                 window.statusMessage = qsTr("SmartTouch Lesson Memory opened")
+                            } else if (modelData.id === "continuity" && modelData.available) {
+                                pageStack.push(continuityPage)
+                                continuityStore.refresh()
+                                window.statusMessage = qsTr("SmartTouch Continuity opened")
                             } else if (modelData.id === "desktop") {
                                 window.statusMessage = qsTr("The desktop shell is running.")
                             } else if (!modelData.available) {
@@ -457,6 +461,103 @@ ApplicationWindow {
                             Label { text: modelData.title; color: "#f3f6f8"; font.pixelSize: 18; font.bold: true; Layout.fillWidth: true }
                             Label { text: modelData.body; color: "#b3c2ca"; font.pixelSize: 15; wrapMode: Text.Wrap; Layout.fillWidth: true }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+
+    Component {
+        id: continuityPage
+        Item {
+            id: continuityRoot
+            property string selectedLessonId: lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : ""
+            property var handoff: ({})
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 16
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
+                    Label { text: qsTr("Continuity"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                }
+                Label {
+                    text: qsTr("Save this device's current lesson and whiteboard state for the next class session.")
+                    color: "#aebdc6"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                ComboBox {
+                    id: handoffLessonPicker
+                    Layout.fillWidth: true
+                    model: lessonStore.lessons
+                    textRole: "title"
+                    valueRole: "id"
+                    Accessible.name: qsTr("Lesson to hand off")
+                    onCurrentValueChanged: continuityRoot.selectedLessonId = currentValue || ""
+                    Component.onCompleted: currentIndex = count > 0 ? 0 : -1
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button {
+                        text: qsTr("Save handoff")
+                        enabled: continuityRoot.selectedLessonId.length > 0
+                        Accessible.name: qsTr("Save lesson handoff")
+                        onClicked: {
+                            if (continuityStore.saveHandoff(continuityRoot.selectedLessonId, boardStore.loadBoard()))
+                                window.statusMessage = qsTr("Lesson handoff saved on this device")
+                            else
+                                window.statusMessage = continuityStore.lastError
+                        }
+                    }
+                    Button {
+                        text: qsTr("Restore last handoff")
+                        Accessible.name: qsTr("Restore last lesson handoff")
+                        onClicked: {
+                            const saved = continuityStore.loadHandoff()
+                            if (!saved || !saved.lessonId) {
+                                window.statusMessage = continuityStore.lastError.length > 0
+                                        ? continuityStore.lastError : qsTr("No saved handoff is available")
+                                return
+                            }
+                            if (!boardStore.saveBoard(saved.strokes)) {
+                                window.statusMessage = boardStore.lastError()
+                                return
+                            }
+                            continuityRoot.selectedLessonId = saved.lessonId
+                            handoffLessonPicker.currentIndex = lessonStore.lessons.findIndex(function(entry) {
+                                return entry.id === saved.lessonId
+                            })
+                            window.statusMessage = qsTr("Lesson and whiteboard restored on this device")
+                        }
+                    }
+                }
+                Label {
+                    text: continuityStore.lastError
+                    color: "#ffb4a8"; visible: text.length > 0; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 12
+                    color: "#1b2a35"
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 20
+                        Label { text: qsTr("Saved handoff"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                        Label {
+                            text: continuityStore.lastHandoffTitle.length > 0
+                                  ? continuityStore.lastHandoffTitle
+                                  : qsTr("No handoff saved yet")
+                            color: "#b3c2ca"; font.pixelSize: 17; wrapMode: Text.Wrap
+                        }
+                        Label {
+                            text: continuityStore.lastHandoffTime
+                            color: "#91a4af"; font.pixelSize: 14
+                        }
+                        Item { Layout.fillHeight: true }
                     }
                 }
             }
