@@ -18,6 +18,8 @@ qt_add_executable(smarttouch-desktop
     SettingsStore.h
     FirstBootStore.cpp
     FirstBootStore.h
+    AccessibilityStore.cpp
+    AccessibilityStore.h
     ExplainStore.cpp
     ExplainStore.h
 )

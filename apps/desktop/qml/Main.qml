@@ -15,12 +15,12 @@ ApplicationWindow {
     minimumWidth: 800
     minimumHeight: 480
     title: qsTr("SmartTouch OS")
-    color: "#101820"
+    color: accessibilityStore.highContrast ? "#000000" : "#101820"
 
     property string statusMessage: qsTr("Desktop foundation ready")
 
     header: Rectangle {
-        color: "#172631"
+        color: accessibilityStore.highContrast ? "#000000" : "#172631"
         height: 84
 
         RowLayout {
@@ -35,14 +35,14 @@ ApplicationWindow {
                 Label {
                     text: qsTr("SmartTouch")
                     color: "#f3f6f8"
-                    font.pixelSize: 28
+                    font.pixelSize: 28 * accessibilityStore.textScale
                     font.bold: true
                 }
 
                 Label {
                     text: qsTr("CLASSROOM DESKTOP")
                     color: "#9fb4c2"
-                    font.pixelSize: 12
+                    font.pixelSize: 12 * accessibilityStore.textScale
                     font.letterSpacing: 1.5
                 }
             }
@@ -54,7 +54,7 @@ ApplicationWindow {
             Label {
                 text: qsTr("Local mode")
                 color: "#c5d3db"
-                font.pixelSize: 16
+                font.pixelSize: 16 * accessibilityStore.textScale
                 padding: 12
                 background: Rectangle {
                     radius: 18
@@ -75,7 +75,7 @@ ApplicationWindow {
             verticalAlignment: Text.AlignVCenter
             text: window.statusMessage
             color: "#bdcbd2"
-            font.pixelSize: 14
+            font.pixelSize: 14 * accessibilityStore.textScale
             elide: Text.ElideRight
         }
     }
@@ -101,7 +101,7 @@ ApplicationWindow {
                     Label {
                         text: qsTr("Your classroom")
                         color: "#f3f6f8"
-                        font.pixelSize: 26
+                        font.pixelSize: 26 * accessibilityStore.textScale
                         font.bold: true
                     }
 
@@ -112,14 +112,14 @@ ApplicationWindow {
                     Label {
                         text: qsTr("Modules")
                         color: "#9fb4c2"
-                        font.pixelSize: 16
+                        font.pixelSize: 16 * accessibilityStore.textScale
                     }
                 }
 
                 Label {
                     text: qsTr("Choose a workspace. Planned modules are marked clearly.")
                     color: "#aebdc6"
-                    font.pixelSize: 16
+                    font.pixelSize: 16 * accessibilityStore.textScale
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -148,7 +148,9 @@ ApplicationWindow {
                         height: moduleGrid.cellHeight - 12
                         hoverEnabled: true
                         onClicked: {
-                            if (modelData.id === "first-boot" && modelData.available) {
+                            if (modelData.id === "accessibility" && modelData.available) {
+                                pageStack.push(accessibilityPage)
+                            } else if (modelData.id === "first-boot" && modelData.available) {
                                 pageStack.push(firstBootPage)
                             } else if (modelData.id === "board" && modelData.available) {
                                 pageStack.push(boardPage)
@@ -203,7 +205,7 @@ ApplicationWindow {
                             Label {
                                 text: modelData.name
                                 color: "#f3f6f8"
-                                font.pixelSize: 18
+                                font.pixelSize: 18 * accessibilityStore.textScale
                                 font.bold: true
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 2
@@ -214,7 +216,7 @@ ApplicationWindow {
                             Label {
                                 text: modelData.description
                                 color: "#b3c2ca"
-                                font.pixelSize: 14
+                                font.pixelSize: 14 * accessibilityStore.textScale
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
@@ -224,7 +226,7 @@ ApplicationWindow {
                             Label {
                                 text: modelData.available ? qsTr("Available") : qsTr("Planned")
                                 color: modelData.available ? "#7cd0bd" : "#9baab3"
-                                font.pixelSize: 12
+                                font.pixelSize: 12 * accessibilityStore.textScale
                                 font.bold: true
                             }
                         }
@@ -286,7 +288,7 @@ ApplicationWindow {
                     Label {
                         text: qsTr("LessonSpace")
                         color: "#f3f6f8"
-                        font.pixelSize: 26
+                        font.pixelSize: 26 * accessibilityStore.textScale
                         font.bold: true
                     }
                     Item { Layout.fillWidth: true }
@@ -295,7 +297,7 @@ ApplicationWindow {
                 Label {
                     text: qsTr("Create and organize offline lesson workspaces. Lesson materials can be added in a later feature.")
                     color: "#aebdc6"
-                    font.pixelSize: 16
+                    font.pixelSize: 16 * accessibilityStore.textScale
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -354,7 +356,7 @@ ApplicationWindow {
                             Label {
                                 text: modelData.title
                                 color: "#f3f6f8"
-                                font.pixelSize: 18
+                                font.pixelSize: 18 * accessibilityStore.textScale
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                             }
@@ -373,7 +375,7 @@ ApplicationWindow {
                         visible: lessonList.count === 0
                         text: qsTr("No lessons yet. Create a workspace above.")
                         color: "#aebdc6"
-                        font.pixelSize: 16
+                        font.pixelSize: 16 * accessibilityStore.textScale
                     }
                 }
             }
@@ -395,12 +397,12 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
-                    Label { text: qsTr("Lesson Memory"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Label { text: qsTr("Lesson Memory"); color: "#f3f6f8"; font.pixelSize: 26 * accessibilityStore.textScale; font.bold: true }
                     Item { Layout.fillWidth: true }
                 }
                 Label {
                     text: qsTr("Save short notes inside a lesson and search them offline.")
-                    color: "#aebdc6"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                    color: "#aebdc6"; font.pixelSize: 16 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
                 ComboBox {
                     id: lessonPicker
@@ -481,8 +483,8 @@ ApplicationWindow {
                             id: noteLayout
                             anchors.fill: parent
                             anchors.margins: 12
-                            Label { text: modelData.title; color: "#f3f6f8"; font.pixelSize: 18; font.bold: true; Layout.fillWidth: true }
-                            Label { text: modelData.body; color: "#b3c2ca"; font.pixelSize: 15; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                            Label { text: modelData.title; color: "#f3f6f8"; font.pixelSize: 18 * accessibilityStore.textScale; font.bold: true; Layout.fillWidth: true }
+                            Label { text: modelData.body; color: "#b3c2ca"; font.pixelSize: 15 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true }
                         }
                     }
                 }
@@ -505,12 +507,12 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
-                    Label { text: qsTr("Continuity"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Label { text: qsTr("Continuity"); color: "#f3f6f8"; font.pixelSize: 26 * accessibilityStore.textScale; font.bold: true }
                     Item { Layout.fillWidth: true }
                 }
                 Label {
                     text: qsTr("Save this device's current lesson and whiteboard state for the next class session.")
-                    color: "#aebdc6"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                    color: "#aebdc6"; font.pixelSize: 16 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
                 ComboBox {
                     id: handoffLessonPicker
@@ -569,16 +571,16 @@ ApplicationWindow {
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 20
-                        Label { text: qsTr("Saved handoff"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                        Label { text: qsTr("Saved handoff"); color: "#f3f6f8"; font.pixelSize: 20 * accessibilityStore.textScale; font.bold: true }
                         Label {
                             text: continuityStore.lastHandoffTitle.length > 0
                                   ? continuityStore.lastHandoffTitle
                                   : qsTr("No handoff saved yet")
-                            color: "#b3c2ca"; font.pixelSize: 17; wrapMode: Text.Wrap
+                            color: "#b3c2ca"; font.pixelSize: 17 * accessibilityStore.textScale; wrapMode: Text.Wrap
                         }
                         Label {
                             text: continuityStore.lastHandoffTime
-                            color: "#91a4af"; font.pixelSize: 14
+                            color: "#91a4af"; font.pixelSize: 14 * accessibilityStore.textScale
                         }
                         Item { Layout.fillHeight: true }
                     }
@@ -648,14 +650,14 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
-                    Label { text: qsTr("Classroom Bridge"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Label { text: qsTr("Classroom Bridge"); color: "#f3f6f8"; font.pixelSize: 26 * accessibilityStore.textScale; font.bold: true }
                     Item { Layout.fillWidth: true }
                 }
                 Label {
                     text: cloudBridgeStore.configured
                         ? qsTr("This device syncs lesson notes and the latest handoff with your HTTPS cloud relay.")
                         : qsTr("Cloud mode is not configured. Set the relay URL and device token in the protected system service environment.")
-                    color: "#b3c2ca"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                    color: "#b3c2ca"; font.pixelSize: 16 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
                 Button {
                     text: qsTr("Sync now")
@@ -675,16 +677,16 @@ ApplicationWindow {
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 20
-                        Label { text: qsTr("Cloud status"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                        Label { text: qsTr("Cloud status"); color: "#f3f6f8"; font.pixelSize: 20 * accessibilityStore.textScale; font.bold: true }
                         Label {
                             text: cloudBridgeStore.configured
                                 ? qsTr("Connected configuration · revision ") + cloudBridgeStore.revision
                                 : qsTr("Offline local work continues until an HTTPS relay is configured.")
-                            color: "#b3c2ca"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                            color: "#b3c2ca"; font.pixelSize: 16 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                         }
                         Label {
                             text: qsTr("The phone app uses the same device token at the relay. Notes merge by ID; a cloud handoff restores only when it is newer than the local handoff.")
-                            color: "#91a4af"; font.pixelSize: 15; wrapMode: Text.Wrap; Layout.fillWidth: true
+                            color: "#91a4af"; font.pixelSize: 15 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                         }
                         Item { Layout.fillHeight: true }
                     }
@@ -711,13 +713,13 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
-                    Label { text: qsTr("Settings Centre"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Label { text: qsTr("Settings Centre"); color: "#f3f6f8"; font.pixelSize: 26 * accessibilityStore.textScale; font.bold: true }
                     Item { Layout.fillWidth: true }
                     Button { text: qsTr("Refresh storage"); onClicked: settingsStore.refreshStorage() }
                 }
                 Label {
                     text: qsTr("Preferences are stored locally. Cloud tokens remain in the protected system service environment.")
-                    color: "#aebdc6"; font.pixelSize: 15; wrapMode: Text.Wrap; Layout.fillWidth: true
+                    color: "#aebdc6"; font.pixelSize: 15 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -736,17 +738,17 @@ ApplicationWindow {
                                 id: displayColumn
                                 anchors.fill: parent
                                 anchors.margins: 14
-                                Label { text: qsTr("Display"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                                Label { text: qsTr("Display"); color: "#f3f6f8"; font.pixelSize: 20 * accessibilityStore.textScale; font.bold: true }
                                 CheckBox {
                                     text: qsTr("Start in full screen")
                                     checked: settingsStore.fullScreen
                                     Accessible.name: qsTr("Start SmartTouch in full screen")
                                     onToggled: settingsStore.setFullScreen(checked)
                                 }
-                                Label { text: qsTr("Current HDMI mode: ") + settingsStore.displayResolution; color: "#b3c2ca"; font.pixelSize: 15 }
+                                Label { text: qsTr("Current HDMI mode: ") + settingsStore.displayResolution; color: "#b3c2ca"; font.pixelSize: 15 * accessibilityStore.textScale }
                                 Label {
                                     text: qsTr("Change HDMI resolution in system display settings.")
-                                    color: "#91a4af"; font.pixelSize: 13; wrapMode: Text.Wrap; Layout.fillWidth: true
+                                    color: "#91a4af"; font.pixelSize: 13 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                                 }
                             }
                         }
@@ -759,7 +761,7 @@ ApplicationWindow {
                                 id: soundColumn
                                 anchors.fill: parent
                                 anchors.margins: 14
-                                Label { text: qsTr("Sound"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                                Label { text: qsTr("Sound"); color: "#f3f6f8"; font.pixelSize: 20 * accessibilityStore.textScale; font.bold: true }
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Label { text: qsTr("Media volume"); color: "#b3c2ca" }
@@ -784,14 +786,14 @@ ApplicationWindow {
                                 id: storageColumn
                                 anchors.fill: parent
                                 anchors.margins: 14
-                                Label { text: qsTr("Storage"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                                Label { text: qsTr("Storage"); color: "#f3f6f8"; font.pixelSize: 20 * accessibilityStore.textScale; font.bold: true }
                                 Label {
                                     text: settingsStore.dataPath
-                                    color: "#b3c2ca"; font.pixelSize: 14; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true
+                                    color: "#b3c2ca"; font.pixelSize: 14 * accessibilityStore.textScale; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true
                                 }
                                 Label {
                                     text: (settingsStore.availableStorageBytes / (1024 * 1024 * 1024)).toFixed(1) + qsTr(" GiB available on the data filesystem")
-                                    color: "#7cd0bd"; font.pixelSize: 15
+                                    color: "#7cd0bd"; font.pixelSize: 15 * accessibilityStore.textScale
                                 }
                             }
                         }
@@ -808,10 +810,10 @@ ApplicationWindow {
                             ColumnLayout {
                                 anchors.fill: parent
                                 anchors.margins: 14
-                                Label { text: qsTr("Touch input check"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                                Label { text: qsTr("Touch input check"); color: "#f3f6f8"; font.pixelSize: 20 * accessibilityStore.textScale; font.bold: true }
                                 Label {
                                     text: qsTr("IR frames exposed by Linux as pointer input should register here.")
-                                    color: "#b3c2ca"; font.pixelSize: 14; wrapMode: Text.Wrap; Layout.fillWidth: true
+                                    color: "#b3c2ca"; font.pixelSize: 14 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                                 }
                                 Rectangle {
                                     Layout.fillWidth: true
@@ -822,7 +824,7 @@ ApplicationWindow {
                                     Label {
                                         anchors.centerIn: parent
                                         text: settingsRoot.touchReport
-                                        color: "#f3f6f8"; font.pixelSize: 17; wrapMode: Text.Wrap
+                                        color: "#f3f6f8"; font.pixelSize: 17 * accessibilityStore.textScale; wrapMode: Text.Wrap
                                         horizontalAlignment: Text.AlignHCenter
                                     }
                                     MouseArea {
@@ -928,7 +930,7 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: { mediaPlayer.stop(); pageStack.pop() } }
-                    Label { text: qsTr("Media Centre"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Label { text: qsTr("Media Centre"); color: "#f3f6f8"; font.pixelSize: 26 * accessibilityStore.textScale; font.bold: true }
                     Item { Layout.fillWidth: true }
                     Button { text: qsTr("Open files"); Accessible.name: qsTr("Browse local media files"); onClicked: mediaFileDialog.open() }
                 }
@@ -947,7 +949,7 @@ ApplicationWindow {
                         ColumnLayout {
                             anchors.fill: parent
                             anchors.margins: 12
-                            Label { text: qsTr("Playlist"); color: "#f3f6f8"; font.pixelSize: 18; font.bold: true }
+                            Label { text: qsTr("Playlist"); color: "#f3f6f8"; font.pixelSize: 18 * accessibilityStore.textScale; font.bold: true }
                             ListView {
                                 id: mediaList
                                 Layout.fillWidth: true
@@ -972,7 +974,7 @@ ApplicationWindow {
                                     contentItem: Label {
                                         text: parent.text
                                         color: "#f3f6f8"
-                                        font.pixelSize: 14
+                                        font.pixelSize: 14 * accessibilityStore.textScale
                                         elide: Text.ElideMiddle
                                         verticalAlignment: Text.AlignVCenter
                                         leftPadding: 10
@@ -1017,7 +1019,7 @@ ApplicationWindow {
                             text: mediaRoot.currentName.length > 0
                                 ? mediaRoot.currentName : qsTr("Choose audio, video, or an image")
                             color: "#b3c2ca"
-                            font.pixelSize: 20
+                            font.pixelSize: 20 * accessibilityStore.textScale
                             wrapMode: Text.Wrap
                         }
                     }
@@ -1050,7 +1052,7 @@ ApplicationWindow {
 
                 Label {
                     text: qsTr("Playback formats depend on installed GStreamer codecs and Pi hardware drivers. Files are read directly from local storage.")
-                    color: "#91a4af"; font.pixelSize: 13; wrapMode: Text.Wrap; Layout.fillWidth: true
+                    color: "#91a4af"; font.pixelSize: 13 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
             }
         }
@@ -1111,12 +1113,12 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
-                    Label { text: qsTr("SmartTransfer"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Label { text: qsTr("SmartTransfer"); color: "#f3f6f8"; font.pixelSize: 26 * accessibilityStore.textScale; font.bold: true }
                     Item { Layout.fillWidth: true }
                 }
                 Label {
                     text: qsTr("Move lesson notes between SmartTouch devices with a portable .stlesson bundle. Import always creates a new lesson.")
-                    color: "#aebdc6"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                    color: "#aebdc6"; font.pixelSize: 16 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
                 ComboBox {
                     id: transferLessonPicker
@@ -1154,14 +1156,14 @@ ApplicationWindow {
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 20
-                        Label { text: qsTr("Bundle contents"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                        Label { text: qsTr("Bundle contents"); color: "#f3f6f8"; font.pixelSize: 20 * accessibilityStore.textScale; font.bold: true }
                         Label {
                             text: qsTr("Stage 9 transfers lesson titles and text notes. Files, PDF annotations, explanation cards, and whiteboard drawings remain on the source device.")
-                            color: "#b3c2ca"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                            color: "#b3c2ca"; font.pixelSize: 16 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                         }
                         Label {
                             text: qsTr("Bundles are validated JSON, limited to 8 MiB, and imported notes receive new IDs.")
-                            color: "#91a4af"; font.pixelSize: 15; wrapMode: Text.Wrap; Layout.fillWidth: true
+                            color: "#91a4af"; font.pixelSize: 15 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                         }
                         Item { Layout.fillHeight: true }
                     }
@@ -1248,7 +1250,7 @@ ApplicationWindow {
                     Button { text: qsTr("Open PDF"); Accessible.name: qsTr("Choose a local PDF"); onClicked: pdfFileDialog.open() }
                     Label {
                         text: pdfRoot.fileName.length > 0 ? pdfRoot.fileName : qsTr("No PDF open")
-                        color: "#f3f6f8"; font.pixelSize: 18; font.bold: true
+                        color: "#f3f6f8"; font.pixelSize: 18 * accessibilityStore.textScale; font.bold: true
                         elide: Text.ElideMiddle; Layout.fillWidth: true
                     }
                     Button {
@@ -1287,7 +1289,7 @@ ApplicationWindow {
                         text: pdfDocument.status === PdfDocument.Ready
                             ? qsTr("Page ") + (pdfPage.currentPage + 1) + qsTr(" of ") + pdfDocument.pageCount
                             : qsTr("Open a PDF to begin")
-                        color: "#b3c2ca"; font.pixelSize: 15
+                        color: "#b3c2ca"; font.pixelSize: 15 * accessibilityStore.textScale
                     }
                     Button {
                         text: qsTr("Next page")
@@ -1387,7 +1389,7 @@ ApplicationWindow {
                         visible: pdfDocument.status !== PdfDocument.Ready
                         text: pdfDocument.status === PdfDocument.Error
                             ? pdfDocument.error : qsTr("Choose a PDF file to open it locally.")
-                        color: "#f3f6f8"; font.pixelSize: 18; wrapMode: Text.Wrap
+                        color: "#f3f6f8"; font.pixelSize: 18 * accessibilityStore.textScale; wrapMode: Text.Wrap
                     }
                 }
 
@@ -1395,7 +1397,7 @@ ApplicationWindow {
                     text: pdfRoot.annotateMode
                         ? qsTr("Draw over the current page. Ink is saved in a separate local sidecar; the original PDF is unchanged.")
                         : qsTr("Select text, search, and navigate pages. Turn on Annotate to draw with touch.")
-                    color: "#9fb4c2"; font.pixelSize: 13; wrapMode: Text.Wrap; Layout.fillWidth: true
+                    color: "#9fb4c2"; font.pixelSize: 13 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
             }
         }
@@ -1430,7 +1432,7 @@ ApplicationWindow {
                         Label {
                             text: qsTr("Step ") + (explainRoot.currentIndex + 1) + qsTr(" of ") + explainStore.steps.length
                             color: "#9fb4c2"
-                            font.pixelSize: 20
+                            font.pixelSize: 20 * accessibilityStore.textScale
                         }
                         Item { Layout.fillWidth: true }
                         Button {
@@ -1442,7 +1444,7 @@ ApplicationWindow {
                     Label {
                         text: explainRoot.currentStep.title || ""
                         color: "#f3f6f8"
-                        font.pixelSize: 38
+                        font.pixelSize: 38 * accessibilityStore.textScale
                         font.bold: true
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
@@ -1450,7 +1452,7 @@ ApplicationWindow {
                     Label {
                         text: explainRoot.currentStep.prompt || ""
                         color: "#7cd0bd"
-                        font.pixelSize: 27
+                        font.pixelSize: 27 * accessibilityStore.textScale
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
                     }
@@ -1464,7 +1466,7 @@ ApplicationWindow {
                             anchors.margins: 28
                             text: explainRoot.currentStep.body || ""
                             color: "#f3f6f8"
-                            font.pixelSize: 24
+                            font.pixelSize: 24 * accessibilityStore.textScale
                             wrapMode: Text.Wrap
                             verticalAlignment: Text.AlignVCenter
                         }
@@ -1494,7 +1496,7 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
-                    Label { text: qsTr("Explain Mode"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Label { text: qsTr("Explain Mode"); color: "#f3f6f8"; font.pixelSize: 26 * accessibilityStore.textScale; font.bold: true }
                     Item { Layout.fillWidth: true }
                     Button {
                         text: qsTr("Present")
@@ -1505,7 +1507,7 @@ ApplicationWindow {
                 }
                 Label {
                     text: qsTr("Build a short sequence of prompts and explanations, then present it one step at a time.")
-                    color: "#aebdc6"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                    color: "#aebdc6"; font.pixelSize: 16 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
                 ComboBox {
                     id: explainLessonPicker
@@ -1589,7 +1591,7 @@ ApplicationWindow {
                             Label {
                                 text: (index + 1) + ". " + modelData.title + "\n" + modelData.prompt
                                 color: "#f3f6f8"
-                                font.pixelSize: 16
+                                font.pixelSize: 16 * accessibilityStore.textScale
                                 wrapMode: Text.Wrap
                                 Layout.fillWidth: true
                             }
@@ -1650,7 +1652,7 @@ ApplicationWindow {
                     Label {
                         text: qsTr("Multi-View")
                         color: "#f3f6f8"
-                        font.pixelSize: 26
+                        font.pixelSize: 26 * accessibilityStore.textScale
                         font.bold: true
                     }
                     Item { Layout.fillWidth: true }
@@ -1692,7 +1694,7 @@ ApplicationWindow {
                             Label {
                                 text: qsTr("Lesson notes")
                                 color: "#f3f6f8"
-                                font.pixelSize: 20
+                                font.pixelSize: 20 * accessibilityStore.textScale
                                 font.bold: true
                             }
                             ComboBox {
@@ -1751,7 +1753,7 @@ ApplicationWindow {
                                         Label {
                                             text: modelData.title
                                             color: "#f3f6f8"
-                                            font.pixelSize: 16
+                                            font.pixelSize: 16 * accessibilityStore.textScale
                                             font.bold: true
                                             wrapMode: Text.Wrap
                                             Layout.fillWidth: true
@@ -1759,7 +1761,7 @@ ApplicationWindow {
                                         Label {
                                             text: modelData.body
                                             color: "#c2d0d7"
-                                            font.pixelSize: 14
+                                            font.pixelSize: 14 * accessibilityStore.textScale
                                             wrapMode: Text.Wrap
                                             Layout.fillWidth: true
                                         }
@@ -1786,7 +1788,7 @@ ApplicationWindow {
                             Label {
                                 text: qsTr("Whiteboard")
                                 color: "#f3f6f8"
-                                font.pixelSize: 20
+                                font.pixelSize: 20 * accessibilityStore.textScale
                                 font.bold: true
                             }
                             Item { Layout.fillWidth: true }
@@ -1863,7 +1865,7 @@ ApplicationWindow {
                         Label {
                             text: qsTr("Notes are local to the selected lesson. The board uses the shared saved whiteboard.")
                             color: "#9fb4c2"
-                            font.pixelSize: 13
+                            font.pixelSize: 13 * accessibilityStore.textScale
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
                         }
@@ -1947,7 +1949,7 @@ ApplicationWindow {
                 Label {
                     text: qsTr("Draw with touch or a mouse. Save stores this board locally.")
                     color: "#aebdc6"
-                    font.pixelSize: 14
+                    font.pixelSize: 14 * accessibilityStore.textScale
                 }
 
                 Rectangle {
@@ -2055,7 +2057,7 @@ ApplicationWindow {
                 Label {
                     text: qsTr("Welcome to SmartTouch")
                     color: "#f3f6f8"
-                    font.pixelSize: 30
+                    font.pixelSize: 30 * accessibilityStore.textScale
                     font.bold: true
                     Layout.fillWidth: true
                     Accessible.heading: Accessible.H1
@@ -2064,7 +2066,7 @@ ApplicationWindow {
                 Label {
                     text: qsTr("Set up this classroom display. Your name and preferences are stored locally and remain available offline.")
                     color: "#b8c8d0"
-                    font.pixelSize: 17
+                    font.pixelSize: 17 * accessibilityStore.textScale
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -2072,7 +2074,7 @@ ApplicationWindow {
                 Label {
                     text: qsTr("Device name")
                     color: "#f3f6f8"
-                    font.pixelSize: 18
+                    font.pixelSize: 18 * accessibilityStore.textScale
                     font.bold: true
                 }
 
@@ -2089,7 +2091,7 @@ ApplicationWindow {
                 Label {
                     text: qsTr("Display detected: %1").arg(settingsStore.displayResolution)
                     color: "#b8c8d0"
-                    font.pixelSize: 16
+                    font.pixelSize: 16 * accessibilityStore.textScale
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -2097,7 +2099,7 @@ ApplicationWindow {
                 Label {
                     text: qsTr("Language: English (available in this release)")
                     color: "#b8c8d0"
-                    font.pixelSize: 16
+                    font.pixelSize: 16 * accessibilityStore.textScale
                     Layout.fillWidth: true
                 }
 
@@ -2106,7 +2108,7 @@ ApplicationWindow {
                 Label {
                     text: qsTr("Cloud sync can be configured later in Classroom Bridge. It requires your own HTTPS relay and credentials; setup works without a network.")
                     color: "#b8c8d0"
-                    font.pixelSize: 15
+                    font.pixelSize: 15 * accessibilityStore.textScale
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -2127,6 +2129,49 @@ ApplicationWindow {
                     }
                     Item { Layout.fillWidth: true }
                 }
+            }
+        }
+    }
+
+
+    Component {
+        id: accessibilityPage
+        Item {
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 18
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
+                    Label { text: qsTr("Accessibility"); color: "#f3f6f8"; font.pixelSize: 26 * accessibilityStore.textScale; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                }
+                Label {
+                    text: qsTr("Adjust reading size and contrast. These preferences are stored locally and work offline.")
+                    color: "#b8c8d0"; font.pixelSize: 16 * accessibilityStore.textScale
+                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                Label {
+                    text: qsTr("Text size: %1%").arg(Math.round(accessibilityStore.textScale * 100))
+                    color: "#f3f6f8"; font.pixelSize: 18 * accessibilityStore.textScale
+                }
+                Slider {
+                    Layout.fillWidth: true; Layout.maximumWidth: 720; from: 1.0; to: 1.6; stepSize: 0.1
+                    value: accessibilityStore.textScale; Accessible.name: qsTr("Text size")
+                    onMoved: accessibilityStore.setTextScale(value)
+                }
+                Switch {
+                    text: qsTr("High contrast"); checked: accessibilityStore.highContrast
+                    Accessible.name: qsTr("High contrast display")
+                    onToggled: accessibilityStore.setHighContrast(checked)
+                }
+                Label {
+                    text: qsTr("Text scaling applies throughout the SmartTouch interface. High contrast changes the application background to black.")
+                    color: "#b8c8d0"; font.pixelSize: 15 * accessibilityStore.textScale
+                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                Item { Layout.fillHeight: true }
             }
         }
     }

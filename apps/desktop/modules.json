@@ -80,8 +80,8 @@
   {
     "id": "accessibility",
     "name": "Accessibility System",
-    "description": "Adjust accessible controls and display",
-    "available": false
+    "description": "Set readable text scaling and high-contrast display preferences",
+    "available": true
   },
   {
     "id": "security",
