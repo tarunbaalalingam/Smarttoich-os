@@ -22,6 +22,9 @@ jobs:
       - name: Check out the feature checkpoint
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
+      - name: Check relay enrollment helper syntax
+        run: python3 -m py_compile services/cloud-relay/scripts/device-admin.py
+
       - name: Install pi-gen host dependencies
         run: |
           sudo apt-get update
