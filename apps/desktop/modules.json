@@ -62,8 +62,8 @@
   {
     "id": "media-centre",
     "name": "SmartTouch Media Centre",
-    "description": "Browse and play local media",
-    "available": false
+    "description": "Browse local images and play local audio or video",
+    "available": true
   },
   {
     "id": "settings-centre",

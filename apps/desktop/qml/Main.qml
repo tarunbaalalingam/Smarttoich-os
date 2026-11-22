@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Pdf
 import QtQuick.Dialogs
+import QtMultimedia
 
 ApplicationWindow {
     id: window
@@ -160,6 +161,8 @@ ApplicationWindow {
                                 pageStack.push(continuityPage)
                                 continuityStore.refresh()
                                 window.statusMessage = qsTr("SmartTouch Continuity opened")
+                            } else if (modelData.id === "media-centre" && modelData.available) {
+                                pageStack.push(mediaCentrePage)
                             } else if (modelData.id === "smart-transfer" && modelData.available) {
                                 pageStack.push(smartTransferPage)
                             } else if (modelData.id === "pdf-studio" && modelData.available) {
@@ -687,6 +690,213 @@ ApplicationWindow {
 
 
 
+
+
+    Component {
+        id: mediaCentrePage
+        Item {
+            id: mediaRoot
+            property var sources: []
+            property int currentIndex: -1
+            property url imageSource: ""
+            property string currentName: ""
+            readonly property var currentUrl: currentIndex >= 0 && currentIndex < sources.length
+                                                ? sources[currentIndex] : ""
+
+            function playAt(index) {
+                if (index < 0 || index >= sources.length)
+                    return
+                currentIndex = index
+                const sourceText = sources[index].toString()
+                if (!sourceText.startsWith("file:")) {
+                    window.statusMessage = qsTr("Only local media files can be opened.")
+                    return
+                }
+                currentName = decodeURIComponent(sourceText.split("/").pop())
+                const lower = currentName.toLowerCase()
+                if (lower.match(/\.(png|jpe?g|gif|webp|bmp)$/)) {
+                    mediaPlayer.stop()
+                    mediaPlayer.source = ""
+                    imageSource = sources[index]
+                    window.statusMessage = qsTr("Image opened locally")
+                } else {
+                    imageSource = ""
+                    mediaPlayer.source = sources[index]
+                    mediaPlayer.play()
+                    window.statusMessage = qsTr("Playing locally")
+                }
+            }
+
+            function formatTime(milliseconds) {
+                const seconds = Math.max(0, Math.floor(milliseconds / 1000))
+                const minutes = Math.floor(seconds / 60)
+                return minutes + ":" + (seconds % 60).toString().padStart(2, "0")
+            }
+
+            FileDialog {
+                id: mediaFileDialog
+                title: qsTr("Open local media")
+                fileMode: FileDialog.OpenFiles
+                nameFilters: [qsTr("Media files (*.mp3 *.m4a *.aac *.wav *.ogg *.opus *.flac *.mp4 *.mkv *.webm *.mov *.avi *.png *.jpg *.jpeg *.gif *.webp *.bmp)")]
+                onAccepted: {
+                    mediaRoot.sources = selectedFiles.slice(0, 100)
+                    mediaRoot.currentIndex = -1
+                    mediaRoot.imageSource = ""
+                    mediaPlayer.stop()
+                    if (selectedFiles.length > 100)
+                        window.statusMessage = qsTr("Only the first 100 selected files were added.")
+                    if (mediaRoot.sources.length > 0)
+                        mediaRoot.playAt(0)
+                }
+            }
+
+            MediaPlayer {
+                id: mediaPlayer
+                audioOutput: AudioOutput {
+                    id: audioOutput
+                    volume: volumeSlider.value
+                }
+                videoOutput: videoOutput
+                onErrorOccurred: function(error, errorString) {
+                    window.statusMessage = errorString
+                }
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 12
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: { mediaPlayer.stop(); pageStack.pop() } }
+                    Label { text: qsTr("Media Centre"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                    Button { text: qsTr("Open files"); Accessible.name: qsTr("Browse local media files"); onClicked: mediaFileDialog.open() }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.preferredWidth: 300
+                        Layout.minimumWidth: 220
+                        Layout.fillHeight: true
+                        radius: 12
+                        color: "#1b2a35"
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            Label { text: qsTr("Playlist"); color: "#f3f6f8"; font.pixelSize: 18; font.bold: true }
+                            ListView {
+                                id: mediaList
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                model: mediaRoot.sources
+                                spacing: 6
+                                boundsBehavior: Flickable.StopAtBounds
+                                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                                delegate: Button {
+                                    required property var modelData
+                                    required property int index
+                                    width: mediaList.width
+                                    height: 56
+                                    text: decodeURIComponent(modelData.toString().split("/").pop())
+                                    Accessible.name: text
+                                    onClicked: mediaRoot.playAt(index)
+                                    background: Rectangle {
+                                        radius: 8
+                                        color: index === mediaRoot.currentIndex ? "#35546a" : "#243b47"
+                                    }
+                                    contentItem: Label {
+                                        text: parent.text
+                                        color: "#f3f6f8"
+                                        font.pixelSize: 14
+                                        elide: Text.ElideMiddle
+                                        verticalAlignment: Text.AlignVCenter
+                                        leftPadding: 10
+                                    }
+                                }
+                                Label {
+                                    anchors.centerIn: parent
+                                    visible: mediaList.count === 0
+                                    text: qsTr("Open local files to build a playlist.")
+                                    color: "#aebdc6"
+                                    wrapMode: Text.Wrap
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: 12
+                        color: "#101820"
+                        clip: true
+                        Image {
+                            anchors.fill: parent
+                            visible: mediaRoot.imageSource.toString().length > 0
+                            source: mediaRoot.imageSource
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize: Qt.size(width, height)
+                            asynchronous: true
+                            cache: false
+                        }
+                        VideoOutput {
+                            id: videoOutput
+                            anchors.fill: parent
+                            visible: mediaPlayer.hasVideo
+                            fillMode: VideoOutput.PreserveAspectFit
+                        }
+                        Label {
+                            anchors.centerIn: parent
+                            visible: mediaRoot.imageSource.toString().length === 0 && !mediaPlayer.hasVideo
+                            text: mediaRoot.currentName.length > 0
+                                ? mediaRoot.currentName : qsTr("Choose audio, video, or an image")
+                            color: "#b3c2ca"
+                            font.pixelSize: 20
+                            wrapMode: Text.Wrap
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Previous"); enabled: mediaRoot.currentIndex > 0; onClicked: mediaRoot.playAt(mediaRoot.currentIndex - 1) }
+                    Button { text: mediaPlayer.playing ? qsTr("Pause") : qsTr("Play"); enabled: mediaPlayer.source.toString().length > 0; onClicked: mediaPlayer.playing ? mediaPlayer.pause() : mediaPlayer.play() }
+                    Button { text: qsTr("Stop"); enabled: mediaPlayer.source.toString().length > 0; onClicked: mediaPlayer.stop() }
+                    Button { text: qsTr("Next"); enabled: mediaRoot.currentIndex + 1 < mediaRoot.sources.length; onClicked: mediaRoot.playAt(mediaRoot.currentIndex + 1) }
+                    Label {
+                        text: mediaPlayer.duration > 0
+                            ? mediaRoot.formatTime(mediaPlayer.position) + " / " + mediaRoot.formatTime(mediaPlayer.duration)
+                            : qsTr("—:—")
+                        color: "#b3c2ca"
+                    }
+                    Slider {
+                        id: positionSlider
+                        Layout.fillWidth: true
+                        from: 0
+                        to: Math.max(1, mediaPlayer.duration)
+                        value: mediaPlayer.position
+                        enabled: mediaPlayer.seekable
+                        onMoved: mediaPlayer.position = value
+                    }
+                    Label { text: qsTr("Volume"); color: "#b3c2ca" }
+                    Slider { id: volumeSlider; from: 0; to: 1; value: 0.7; Layout.preferredWidth: 100 }
+                }
+
+                Label {
+                    text: qsTr("Playback formats depend on installed GStreamer codecs and Pi hardware drivers. Files are read directly from local storage.")
+                    color: "#91a4af"; font.pixelSize: 13; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+            }
+        }
+    }
 
     Component {
         id: smartTransferPage

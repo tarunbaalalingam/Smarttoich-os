@@ -35,6 +35,7 @@ target_link_libraries(smarttouch-desktop
         Qt6::Network
         Qt6::Pdf
         Qt6::QuickDialogs2
+        Qt6::Multimedia
 )
 
 install(TARGETS smarttouch-desktop
