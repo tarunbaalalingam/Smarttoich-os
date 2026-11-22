@@ -33,6 +33,7 @@ jobs:
           git -C pi-gen checkout --detach "$(cat os/pi-gen/pi-gen.commit)"
           cp os/pi-gen/config pi-gen/config
           rm -f pi-gen/stage2/EXPORT_IMAGE
+          python3 tools/patch-pi-gen-loop-nodes.py pi-gen/scripts/common
           mkdir -p pi-gen/work pi-gen/deploy
 
       - name: Build SmartTouch OS image
