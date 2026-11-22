@@ -709,7 +709,7 @@ ApplicationWindow {
                     }
                 }
                 Label {
-                    text: qsTr("Enter the same relay URL and device token in the phone browser app. The saved token is kept in a user-only configuration file on this device.")
+                    text: qsTr("Open the phone browser app at the same relay URL and enter the same device token. The saved token is kept in a user-only configuration file on this device.")
                     color: "#91a4af"; font.pixelSize: 14 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
                 Button {
