@@ -32,6 +32,7 @@ jobs:
           git clone https://github.com/RPi-Distro/pi-gen.git pi-gen
           git -C pi-gen checkout --detach "$(cat os/pi-gen/pi-gen.commit)"
           cp os/pi-gen/config pi-gen/config
+          rm -f pi-gen/stage2/EXPORT_IMAGE
           mkdir -p pi-gen/work pi-gen/deploy
 
       - name: Build SmartTouch OS image
