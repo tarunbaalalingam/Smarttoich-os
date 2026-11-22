@@ -107,7 +107,7 @@ BACKUP_FILE=/var/backups/smarttouch/relay-20261122T120000Z.sqlite3
 sudo install -o root -g 10001 -m 0640 "$BACKUP_FILE" /var/backups/smarttouch/restore/restore.sqlite3
 cd /opt/smarttouch-cloud
 sudo docker compose stop classroom-bridge
-sudo docker compose run --rm --no-deps -v /var/backups/smarttouch/restore:/backup:ro --entrypoint python classroom-bridge -c 'import sqlite3; source=sqlite3.connect("/backup/restore.sqlite3"); target=sqlite3.connect("/data/classroom-bridge.sqlite3"); source.backup(target); target.close(); source.close()'
+sudo docker compose run --rm --no-deps -v /var/backups/smarttouch/restore:/backup:ro --entrypoint python classroom-bridge -c 'import os, sqlite3; from pathlib import Path; source=sqlite3.connect("/backup/restore.sqlite3"); assert source.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "backup integrity check failed"; destination="/data/classroom-bridge.sqlite3"; temporary=destination+".restore-tmp"; target=sqlite3.connect(temporary); source.backup(target); target.close(); source.close(); os.chmod(temporary, 0o600); [Path(destination+suffix).unlink(missing_ok=True) for suffix in ("-wal", "-shm")]; os.replace(temporary, destination)'
 sudo docker compose up -d classroom-bridge
 sudo rm -f /var/backups/smarttouch/restore/restore.sqlite3
 sudo rmdir /var/backups/smarttouch/restore
