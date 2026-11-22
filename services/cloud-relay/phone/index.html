@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>SmartTouch Classroom Bridge</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><p>SMARTTOUCH</p><h1>Classroom Bridge</h1><p>Connect your phone to a classroom device through its HTTPS relay.</p></header>
+    <section class="card" aria-labelledby="connection-title">
+      <h2 id="connection-title">Connect</h2>
+      <label for="token">Device token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the device token">
+      <div class="actions"><button id="connect">Connect</button><button id="forget" class="secondary">Forget token</button></div>
+      <p id="status" role="status" aria-live="polite">Not connected</p>
+    </section>
+    <section id="workspace" class="card" hidden>
+      <h2>Lesson notes</h2>
+      <label for="lesson">Lesson</label>
+      <select id="lesson"></select>
+      <div id="notes" class="notes"></div>
+      <h3>Add a note</h3>
+      <label for="note-title">Title</label>
+      <input id="note-title" maxlength="100">
+      <label for="note-body">Note</label>
+      <textarea id="note-body" maxlength="2000" rows="5"></textarea>
+      <button id="save-note">Save note to cloud</button>
+      <h2>Last handoff</h2>
+      <p id="handoff">No handoff saved.</p>
+      <button id="refresh" class="secondary">Refresh from device</button>
+    </section>
+    <footer><p>Data is encrypted in transit by HTTPS. Only share the device token with people who should access this classroom.</p></footer>
+  </main>
+</body>
+</html>

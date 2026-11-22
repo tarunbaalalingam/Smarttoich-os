@@ -1,0 +1,20 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101820; color: #f3f6f8; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 24px, 700px); margin: 0 auto; padding: 18px 0 36px; }
+header { padding: 12px 4px 18px; }
+header p:first-child { color: #7cd0bd; letter-spacing: .14em; font-weight: 700; }
+h1 { margin: 6px 0; font-size: clamp(2rem, 8vw, 3rem); }
+h2 { margin-top: 4px; }
+.card { margin: 14px 0; padding: 18px; border: 1px solid #31434f; border-radius: 16px; background: #1b2a35; }
+label { display: block; margin: 12px 0 6px; color: #b3c2ca; }
+input, textarea, select { width: 100%; padding: 13px; border-radius: 9px; border: 1px solid #516574; background: #101820; color: #fff; font: inherit; }
+button { min-height: 48px; margin-top: 14px; padding: 10px 16px; border: 0; border-radius: 10px; background: #147e78; color: #fff; font: inherit; font-weight: 700; }
+button.secondary { background: #355064; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#status { min-height: 1.5em; color: #7cd0bd; }
+#status.error { color: #ffb4a8; }
+.notes article { margin: 10px 0; padding: 12px; border-radius: 10px; background: #243b47; }
+.notes h3 { margin: 0 0 6px; }
+.notes p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #d2dde2; }
+footer { color: #9fb4c2; font-size: .9rem; }
