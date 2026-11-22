@@ -1,0 +1,98 @@
+[
+  {
+    "id": "desktop",
+    "name": "SmartTouch Desktop",
+    "description": "Home screen and app launcher",
+    "available": true
+  },
+  {
+    "id": "board",
+    "name": "SmartTouch Board",
+    "description": "Touch-first whiteboard",
+    "available": false
+  },
+  {
+    "id": "lesson-space",
+    "name": "SmartTouch LessonSpace",
+    "description": "Organize lesson materials",
+    "available": false
+  },
+  {
+    "id": "lesson-memory",
+    "name": "SmartTouch Lesson Memory",
+    "description": "Search saved lesson material",
+    "available": false
+  },
+  {
+    "id": "continuity",
+    "name": "SmartTouch Continuity System",
+    "description": "Save and restore lesson handoffs",
+    "available": false
+  },
+  {
+    "id": "classroom-bridge",
+    "name": "SmartTouch Classroom Bridge",
+    "description": "Share with classroom devices",
+    "available": false
+  },
+  {
+    "id": "multi-view",
+    "name": "SmartTouch Multi-View",
+    "description": "Arrange lesson content in one workspace",
+    "available": false
+  },
+  {
+    "id": "explain-mode",
+    "name": "SmartTouch Explain Mode",
+    "description": "Guided explanations and annotations",
+    "available": false
+  },
+  {
+    "id": "pdf-studio",
+    "name": "SmartTouch PDF Studio",
+    "description": "View and annotate PDF files",
+    "available": false
+  },
+  {
+    "id": "smart-transfer",
+    "name": "SmartTouch SmartTransfer",
+    "description": "Import and export lesson files",
+    "available": false
+  },
+  {
+    "id": "media-centre",
+    "name": "SmartTouch Media Centre",
+    "description": "Browse and play local media",
+    "available": false
+  },
+  {
+    "id": "settings-centre",
+    "name": "SmartTouch Settings Centre",
+    "description": "Manage display, input, sound and storage",
+    "available": false
+  },
+  {
+    "id": "first-boot",
+    "name": "First-Boot Wizard",
+    "description": "Set up the classroom device",
+    "available": false
+  },
+  {
+    "id": "accessibility",
+    "name": "Accessibility System",
+    "description": "Adjust accessible controls and display",
+    "available": false
+  },
+  {
+    "id": "security",
+    "name": "Security and User Management",
+    "description": "Manage users, access and recovery",
+    "available": false
+  },
+  {
+    "id": "originality-lab",
+    "name": "SmartTouch Originality Lab",
+    "description": "Track sources and revision history",
+    "available": false
+  }
+]
