@@ -663,9 +663,54 @@ ApplicationWindow {
                 }
                 Label {
                     text: cloudBridgeStore.configured
-                        ? qsTr("This device syncs lesson notes and the latest handoff with your HTTPS cloud relay.")
-                        : qsTr("Cloud mode is not configured. Set the relay URL and device token in the protected system service environment.")
+                        ? qsTr("A cloud relay is configured. Sync now to verify the connection and exchange lesson notes and the latest handoff.")
+                        : qsTr("Cloud mode is ready to set up. Enter the HTTPS relay URL and this device's token from your relay administrator.")
                     color: "#b3c2ca"; font.pixelSize: 16 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                TextField {
+                    id: relayUrlField
+                    text: cloudBridgeStore.relayUrl
+                    placeholderText: qsTr("HTTPS relay URL, for example https://classroom.example.org")
+                    inputMethodHints: Qt.ImhUrlCharactersOnly
+                    maximumLength: 512
+                    Layout.fillWidth: true
+                    Accessible.name: qsTr("HTTPS cloud relay URL")
+                }
+                TextField {
+                    id: relayTokenField
+                    placeholderText: qsTr("Device token from relay administrator")
+                    echoMode: TextInput.Password
+                    maximumLength: 128
+                    Layout.fillWidth: true
+                    Accessible.name: qsTr("Cloud relay device token")
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button {
+                        text: qsTr("Save cloud connection")
+                        Accessible.name: qsTr("Save cloud connection on this device")
+                        onClicked: {
+                            if (cloudBridgeStore.saveConfiguration(relayUrlField.text, relayTokenField.text)) {
+                                relayTokenField.clear()
+                                window.statusMessage = qsTr("Cloud connection saved. Select Sync now to test and sync.")
+                            }
+                        }
+                    }
+                    Button {
+                        text: qsTr("Forget cloud connection")
+                        enabled: cloudBridgeStore.configured
+                        Accessible.name: qsTr("Forget cloud connection on this device")
+                        onClicked: {
+                            cloudBridgeStore.clearConfiguration()
+                            relayTokenField.clear()
+                            relayUrlField.clear()
+                            window.statusMessage = qsTr("Cloud connection removed from this device.")
+                        }
+                    }
+                }
+                Label {
+                    text: qsTr("Enter the same relay URL and device token in the phone browser app. The saved token is kept in a user-only configuration file on this device.")
+                    color: "#91a4af"; font.pixelSize: 14 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
                 Button {
                     text: qsTr("Sync now")
