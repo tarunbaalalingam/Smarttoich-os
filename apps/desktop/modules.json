@@ -68,8 +68,8 @@
   {
     "id": "settings-centre",
     "name": "SmartTouch Settings Centre",
-    "description": "Manage display, input, sound and storage",
-    "available": false
+    "description": "Manage display, volume, storage and touch checks",
+    "available": true
   },
   {
     "id": "first-boot",

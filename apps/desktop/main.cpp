@@ -6,6 +6,7 @@
 #include "ExplainStore.h"
 #include "PdfAnnotationStore.h"
 #include "TransferStore.h"
+#include "SettingsStore.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -72,6 +73,7 @@ int main(int argc, char *argv[])
     ExplainStore explainStore;
     PdfAnnotationStore pdfAnnotationStore;
     TransferStore transferStore;
+    SettingsStore settingsStore;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("moduleCatalog"), loadModuleCatalog());
     engine.rootContext()->setContextProperty(QStringLiteral("boardStore"), &boardStore);
@@ -82,6 +84,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("explainStore"), &explainStore);
     engine.rootContext()->setContextProperty(QStringLiteral("pdfAnnotationStore"), &pdfAnnotationStore);
     engine.rootContext()->setContextProperty(QStringLiteral("transferStore"), &transferStore);
+    engine.rootContext()->setContextProperty(QStringLiteral("settingsStore"), &settingsStore);
     engine.load(QUrl(QStringLiteral("qrc:/smarttouch/qml/Main.qml")));
 
     if (engine.rootObjects().isEmpty()) {

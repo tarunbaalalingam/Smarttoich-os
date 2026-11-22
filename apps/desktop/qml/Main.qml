@@ -9,6 +9,7 @@ ApplicationWindow {
     id: window
 
     visible: true
+    visibility: settingsStore.fullScreen ? Window.FullScreen : Window.Windowed
     width: 1280
     height: 800
     minimumWidth: 800
@@ -161,6 +162,9 @@ ApplicationWindow {
                                 pageStack.push(continuityPage)
                                 continuityStore.refresh()
                                 window.statusMessage = qsTr("SmartTouch Continuity opened")
+                            } else if (modelData.id === "settings-centre" && modelData.available) {
+                                pageStack.push(settingsPage)
+                                settingsStore.refreshStorage()
                             } else if (modelData.id === "media-centre" && modelData.available) {
                                 pageStack.push(mediaCentrePage)
                             } else if (modelData.id === "smart-transfer" && modelData.available) {
@@ -692,6 +696,158 @@ ApplicationWindow {
 
 
 
+
+    Component {
+        id: settingsPage
+        Item {
+            id: settingsRoot
+            property string touchReport: qsTr("Touch the panel inside the box to check input.")
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 14
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
+                    Label { text: qsTr("Settings Centre"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                    Button { text: qsTr("Refresh storage"); onClicked: settingsStore.refreshStorage() }
+                }
+                Label {
+                    text: qsTr("Preferences are stored locally. Cloud tokens remain in the protected system service environment.")
+                    color: "#aebdc6"; font.pixelSize: 15; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 14
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 12
+                        Rectangle {
+                            Layout.fillWidth: true
+                            radius: 12
+                            color: "#1b2a35"
+                            implicitHeight: displayColumn.implicitHeight + 28
+                            ColumnLayout {
+                                id: displayColumn
+                                anchors.fill: parent
+                                anchors.margins: 14
+                                Label { text: qsTr("Display"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                                CheckBox {
+                                    text: qsTr("Start in full screen")
+                                    checked: settingsStore.fullScreen
+                                    Accessible.name: qsTr("Start SmartTouch in full screen")
+                                    onToggled: settingsStore.setFullScreen(checked)
+                                }
+                                Label { text: qsTr("Current HDMI mode: ") + settingsStore.displayResolution; color: "#b3c2ca"; font.pixelSize: 15 }
+                                Label {
+                                    text: qsTr("Change HDMI resolution in system display settings.")
+                                    color: "#91a4af"; font.pixelSize: 13; wrapMode: Text.Wrap; Layout.fillWidth: true
+                                }
+                            }
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            radius: 12
+                            color: "#1b2a35"
+                            implicitHeight: soundColumn.implicitHeight + 28
+                            ColumnLayout {
+                                id: soundColumn
+                                anchors.fill: parent
+                                anchors.margins: 14
+                                Label { text: qsTr("Sound"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Label { text: qsTr("Media volume"); color: "#b3c2ca" }
+                                    Slider {
+                                        id: systemVolume
+                                        Layout.fillWidth: true
+                                        from: 0; to: 1
+                                        value: settingsStore.volume
+                                        Accessible.name: qsTr("Media volume")
+                                        onMoved: settingsStore.setVolume(value)
+                                    }
+                                    Label { text: Math.round(systemVolume.value * 100) + "%"; color: "#b3c2ca" }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            radius: 12
+                            color: "#1b2a35"
+                            implicitHeight: storageColumn.implicitHeight + 28
+                            ColumnLayout {
+                                id: storageColumn
+                                anchors.fill: parent
+                                anchors.margins: 14
+                                Label { text: qsTr("Storage"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                                Label {
+                                    text: settingsStore.dataPath
+                                    color: "#b3c2ca"; font.pixelSize: 14; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true
+                                }
+                                Label {
+                                    text: (settingsStore.availableStorageBytes / (1024 * 1024 * 1024)).toFixed(1) + qsTr(" GiB available on the data filesystem")
+                                    color: "#7cd0bd"; font.pixelSize: 15
+                                }
+                            }
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 12
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: 12
+                            color: "#1b2a35"
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 14
+                                Label { text: qsTr("Touch input check"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                                Label {
+                                    text: qsTr("IR frames exposed by Linux as pointer input should register here.")
+                                    color: "#b3c2ca"; font.pixelSize: 14; wrapMode: Text.Wrap; Layout.fillWidth: true
+                                }
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: 10
+                                    color: "#243b47"
+                                    border.color: "#4f9a91"
+                                    Label {
+                                        anchors.centerIn: parent
+                                        text: settingsRoot.touchReport
+                                        color: "#f3f6f8"; font.pixelSize: 17; wrapMode: Text.Wrap
+                                        horizontalAlignment: Text.AlignHCenter
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        onPressed: function(mouse) {
+                                            settingsRoot.touchReport = qsTr("Input at ")
+                                                + Math.round(mouse.x / width * 100) + "%, "
+                                                + Math.round(mouse.y / height * 100) + "%"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Button {
+                            text: qsTr("Restore defaults")
+                            Accessible.name: qsTr("Restore default settings")
+                            onClicked: {
+                                settingsStore.resetDefaults()
+                                settingsRoot.touchReport = qsTr("Touch the panel inside the box to check input.")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     Component {
         id: mediaCentrePage
         Item {
@@ -754,7 +910,7 @@ ApplicationWindow {
                 id: mediaPlayer
                 audioOutput: AudioOutput {
                     id: audioOutput
-                    volume: volumeSlider.value
+                    volume: settingsStore.volume
                 }
                 videoOutput: videoOutput
                 onErrorOccurred: function(error, errorString) {
@@ -887,7 +1043,7 @@ ApplicationWindow {
                         onMoved: mediaPlayer.position = value
                     }
                     Label { text: qsTr("Volume"); color: "#b3c2ca" }
-                    Slider { id: volumeSlider; from: 0; to: 1; value: 0.7; Layout.preferredWidth: 100 }
+                    Slider { id: volumeSlider; from: 0; to: 1; value: settingsStore.volume; onMoved: settingsStore.setVolume(value); Layout.preferredWidth: 100 }
                 }
 
                 Label {

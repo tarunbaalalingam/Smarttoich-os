@@ -14,6 +14,8 @@ qt_add_executable(smarttouch-desktop
     PdfAnnotationStore.h
     TransferStore.cpp
     TransferStore.h
+    SettingsStore.cpp
+    SettingsStore.h
     ExplainStore.cpp
     ExplainStore.h
 )
