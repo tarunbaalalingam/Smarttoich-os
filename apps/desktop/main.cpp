@@ -1,3 +1,5 @@
+#include "BoardStore.h"
+
 #include <QCoreApplication>
 #include <QFile>
 #include <QGuiApplication>
@@ -55,8 +57,10 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName(QStringLiteral("SmartTouch Desktop"));
     QCoreApplication::setApplicationVersion(QStringLiteral("0.1.0"));
 
+    BoardStore boardStore;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("moduleCatalog"), loadModuleCatalog());
+    engine.rootContext()->setContextProperty(QStringLiteral("boardStore"), &boardStore);
     engine.load(QUrl(QStringLiteral("qrc:/smarttouch/qml/Main.qml")));
 
     if (engine.rootObjects().isEmpty()) {
