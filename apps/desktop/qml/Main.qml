@@ -52,7 +52,7 @@ ApplicationWindow {
             }
 
             Label {
-                text: qsTr("Local mode")
+                text: cloudBridgeStore.configured ? qsTr("Cloud relay configured") : qsTr("Offline mode")
                 color: "#c5d3db"
                 font.pixelSize: 16 * accessibilityStore.textScale
                 padding: 12
@@ -733,7 +733,7 @@ ApplicationWindow {
                         Label { text: qsTr("Cloud status"); color: "#f3f6f8"; font.pixelSize: 20 * accessibilityStore.textScale; font.bold: true }
                         Label {
                             text: cloudBridgeStore.configured
-                                ? qsTr("Connected configuration · revision ") + cloudBridgeStore.revision
+                                ? qsTr("Relay configured · current session revision ") + cloudBridgeStore.revision
                                 : qsTr("Offline local work continues until an HTTPS relay is configured.")
                             color: "#b3c2ca"; font.pixelSize: 16 * accessibilityStore.textScale; wrapMode: Text.Wrap; Layout.fillWidth: true
                         }
