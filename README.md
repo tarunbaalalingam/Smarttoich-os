@@ -28,11 +28,11 @@ See the [feature guides](docs/features/classroom-bridge.md) for current behaviou
 
 Install a C++ compiler, CMake, Ninja, Qt 6 base and declarative development packages, and the Qt Quick Controls QML runtime modules. Then run:
 
-\`\`\`sh
+```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ./build/apps/desktop/smarttouch-desktop
-\`\`\`
+```
 
 See [docs/development/build.md](docs/development/build.md) for package and target notes.
 
