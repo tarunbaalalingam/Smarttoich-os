@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
+from uuid import UUID
 
 MAX_RESPONSE = 16 * 1024
 
@@ -33,6 +34,11 @@ def main() -> int:
         parser.error("admin token cannot be empty")
     if args.command == "create" and not 1 <= len(args.name.strip()) <= 80:
         parser.error("device name must contain 1–80 characters")
+    if args.command == "revoke":
+        try:
+            args.device_id = str(UUID(args.device_id))
+        except ValueError:
+            parser.error("device ID must be a UUID")
 
     if args.command == "create":
         url = args.relay_url + "/admin/v1/devices"
@@ -77,6 +83,11 @@ def main() -> int:
     token = result.get("token")
     if not isinstance(device_id, str) or not isinstance(token, str) or not token:
         print("Relay response did not contain a device ID and one-time token.", file=sys.stderr)
+        return 1
+    try:
+        device_id = str(UUID(device_id))
+    except ValueError:
+        print("Relay returned an invalid device ID.", file=sys.stderr)
         return 1
     token_file = Path.cwd() / f"smarttouch-device-{device_id}.json"
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
