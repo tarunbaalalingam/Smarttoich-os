@@ -148,7 +148,10 @@ ApplicationWindow {
                         height: moduleGrid.cellHeight - 12
                         hoverEnabled: true
                         onClicked: {
-                            if (modelData.id === "security" && modelData.available) {\n                                pageStack.push(securityPage)\n                                securityStore.refresh()\n                            } else if (modelData.id === "accessibility" && modelData.available) {
+                            if (modelData.id === "security" && modelData.available) {
+                                pageStack.push(securityPage)
+                                securityStore.refresh()
+                            } else if (modelData.id === "accessibility" && modelData.available) {
                                 pageStack.push(accessibilityPage)
                             } else if (modelData.id === "first-boot" && modelData.available) {
                                 pageStack.push(firstBootPage)
