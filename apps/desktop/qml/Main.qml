@@ -148,7 +148,10 @@ ApplicationWindow {
                         height: moduleGrid.cellHeight - 12
                         hoverEnabled: true
                         onClicked: {
-                            if (modelData.id === "originality-lab" && modelData.available) {\n                                pageStack.push(originalityPage)\n                                originalityStore.load(lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : "")\n                            } else if (modelData.id === "security" && modelData.available) {
+                            if (modelData.id === "originality-lab" && modelData.available) {
+                                pageStack.push(originalityPage)
+                                originalityStore.load(lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : "")
+                            } else if (modelData.id === "security" && modelData.available) {
                                 pageStack.push(securityPage)
                                 securityStore.refresh()
                             } else if (modelData.id === "accessibility" && modelData.available) {
