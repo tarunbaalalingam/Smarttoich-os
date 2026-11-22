@@ -6,3 +6,4 @@ The first-stage fixes correct configuration initialization, disable automatic ne
 
 See `docs/audits/image-v1.0.0.md` for the supplied image findings. Image files and base OS binaries are intentionally excluded from Git.
 
+The whiteboard undo/redo history is bounded to eight frames and 64 MiB of estimated canvas memory for the 1 GB target.
