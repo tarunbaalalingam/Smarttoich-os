@@ -10,6 +10,8 @@ qt_add_executable(smarttouch-desktop
     ContinuityStore.h
     CloudBridgeStore.cpp
     CloudBridgeStore.h
+    PdfAnnotationStore.cpp
+    PdfAnnotationStore.h
     ExplainStore.cpp
     ExplainStore.h
 )
@@ -29,6 +31,8 @@ target_link_libraries(smarttouch-desktop
         Qt6::Quick
         Qt6::QuickControls2
         Qt6::Network
+        Qt6::Pdf
+        Qt6::QuickDialogs2
 )
 
 install(TARGETS smarttouch-desktop

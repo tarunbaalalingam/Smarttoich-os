@@ -50,8 +50,8 @@
   {
     "id": "pdf-studio",
     "name": "SmartTouch PDF Studio",
-    "description": "View and annotate PDF files",
-    "available": false
+    "description": "Open, search, and annotate local PDFs",
+    "available": true
   },
   {
     "id": "smart-transfer",
@@ -95,4 +95,4 @@
     "description": "Track sources and revision history",
     "available": false
   }
-]
+]\n

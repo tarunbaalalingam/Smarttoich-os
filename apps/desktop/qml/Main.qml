@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Pdf
+import QtQuick.Dialogs
 
 ApplicationWindow {
     id: window
@@ -158,6 +160,8 @@ ApplicationWindow {
                                 pageStack.push(continuityPage)
                                 continuityStore.refresh()
                                 window.statusMessage = qsTr("SmartTouch Continuity opened")
+                            } else if (modelData.id === "pdf-studio" && modelData.available) {
+                                pageStack.push(pdfStudioPage)
                             } else if (modelData.id === "explain-mode" && modelData.available) {
                                 pageStack.push(explainPage)
                                 explainStore.loadSteps(lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : "")
@@ -679,6 +683,238 @@ ApplicationWindow {
     }
 
 
+
+
+    Component {
+        id: pdfStudioPage
+        Item {
+            id: pdfRoot
+            property var pageStrokes: []
+            property string fileName: ""
+            property bool annotateMode: false
+
+            function loadPageAnnotations() {
+                if (pdfDocument.status === PdfDocument.Ready && pdfPage.currentPage >= 0) {
+                    pageStrokes = pdfAnnotationStore.loadAnnotations(pdfDocument.source, pdfPage.currentPage)
+                    annotationCanvas.requestPaint()
+                }
+            }
+            function savePageAnnotations() {
+                if (pdfDocument.status !== PdfDocument.Ready || pdfPage.currentPage < 0)
+                    return false
+                const ok = pdfAnnotationStore.saveAnnotations(pdfDocument.source, pdfPage.currentPage, pageStrokes)
+                if (!ok)
+                    window.statusMessage = pdfAnnotationStore.lastError
+                return ok
+            }
+
+            PdfDocument {
+                id: pdfDocument
+                onStatusChanged: {
+                    if (status === PdfDocument.Ready) {
+                        pdfRoot.fileName = source.toString().split("/").pop()
+                        pdfRoot.loadPageAnnotations()
+                        window.statusMessage = qsTr("PDF opened locally")
+                    } else if (status === PdfDocument.Error) {
+                        window.statusMessage = error
+                    }
+                }
+                onPasswordRequired: passwordDialog.open()
+            }
+
+            FileDialog {
+                id: pdfFileDialog
+                title: qsTr("Open PDF")
+                fileMode: FileDialog.OpenFile
+                nameFilters: [qsTr("PDF documents (*.pdf)")]
+                onAccepted: {
+                    if (pdfAnnotationStore.canOpen(selectedFile)) {
+                        pdfDocument.password = ""
+                        pdfDocument.source = selectedFile
+                    } else {
+                        window.statusMessage = pdfAnnotationStore.lastError
+                    }
+                }
+            }
+
+            Dialog {
+                id: passwordDialog
+                modal: true
+                title: qsTr("Password protected PDF")
+                standardButtons: Dialog.Ok | Dialog.Cancel
+                anchors.centerIn: parent
+                contentItem: TextField {
+                    id: pdfPassword
+                    echoMode: TextInput.Password
+                    placeholderText: qsTr("PDF password")
+                    Accessible.name: qsTr("PDF password")
+                }
+                onAccepted: pdfDocument.password = pdfPassword.text
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 10
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
+                    Button { text: qsTr("Open PDF"); Accessible.name: qsTr("Choose a local PDF"); onClicked: pdfFileDialog.open() }
+                    Label {
+                        text: pdfRoot.fileName.length > 0 ? pdfRoot.fileName : qsTr("No PDF open")
+                        color: "#f3f6f8"; font.pixelSize: 18; font.bold: true
+                        elide: Text.ElideMiddle; Layout.fillWidth: true
+                    }
+                    Button {
+                        text: pdfRoot.annotateMode ? qsTr("Reading") : qsTr("Annotate")
+                        Accessible.name: pdfRoot.annotateMode ? qsTr("Switch to reading mode") : qsTr("Start PDF annotation")
+                        enabled: pdfDocument.status === PdfDocument.Ready
+                        onClicked: pdfRoot.annotateMode = !pdfRoot.annotateMode
+                    }
+                    Button {
+                        text: qsTr("Save ink")
+                        enabled: pdfDocument.status === PdfDocument.Ready
+                        onClicked: {
+                            if (pdfRoot.savePageAnnotations())
+                                window.statusMessage = qsTr("PDF annotations saved on this device")
+                        }
+                    }
+                    Button {
+                        text: qsTr("Clear ink")
+                        enabled: pdfDocument.status === PdfDocument.Ready
+                        onClicked: {
+                            pdfRoot.pageStrokes = []
+                            annotationCanvas.requestPaint()
+                            pdfRoot.savePageAnnotations()
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button {
+                        text: qsTr("Previous page")
+                        enabled: pdfDocument.status === PdfDocument.Ready && pdfPage.currentPage > 0
+                        onClicked: pdfPage.goToPage(pdfPage.currentPage - 1)
+                    }
+                    Label {
+                        text: pdfDocument.status === PdfDocument.Ready
+                            ? qsTr("Page ") + (pdfPage.currentPage + 1) + qsTr(" of ") + pdfDocument.pageCount
+                            : qsTr("Open a PDF to begin")
+                        color: "#b3c2ca"; font.pixelSize: 15
+                    }
+                    Button {
+                        text: qsTr("Next page")
+                        enabled: pdfDocument.status === PdfDocument.Ready && pdfPage.currentPage + 1 < pdfDocument.pageCount
+                        onClicked: pdfPage.goToPage(pdfPage.currentPage + 1)
+                    }
+                    TextField {
+                        id: pdfSearch
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("Search this PDF")
+                        Accessible.name: qsTr("Search PDF text")
+                    }
+                    Label {
+                        text: pdfAnnotationStore.lastError
+                        color: "#ffb4a8"; visible: text.length > 0; elide: Text.ElideRight
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    color: "#27323a"
+                    clip: true
+
+                    PdfPageView {
+                        id: pdfPage
+                        anchors.fill: parent
+                        visible: pdfDocument.status === PdfDocument.Ready
+                        document: pdfDocument
+                        searchString: pdfSearch.text
+                        zoomEnabled: true
+                        onCurrentPageChanged: pdfRoot.loadPageAnnotations()
+                    }
+
+                    Canvas {
+                        id: annotationCanvas
+                        anchors.fill: pdfPage
+                        visible: pdfDocument.status === PdfDocument.Ready
+                        onPaint: {
+                            const context = getContext("2d")
+                            context.clearRect(0, 0, width, height)
+                            for (let i = 0; i < pdfRoot.pageStrokes.length; ++i) {
+                                const stroke = pdfRoot.pageStrokes[i]
+                                if (!stroke.points || stroke.points.length === 0)
+                                    continue
+                                context.beginPath()
+                                context.strokeStyle = stroke.color
+                                context.fillStyle = stroke.color
+                                context.lineWidth = Math.max(2, stroke.width * width)
+                                context.lineCap = "round"
+                                context.lineJoin = "round"
+                                const first = stroke.points[0]
+                                context.moveTo(first.x * width, first.y * height)
+                                if (stroke.points.length === 1) {
+                                    context.arc(first.x * width, first.y * height,
+                                                context.lineWidth / 2, 0, Math.PI * 2)
+                                    context.fill()
+                                } else {
+                                    for (let j = 1; j < stroke.points.length; ++j)
+                                        context.lineTo(stroke.points[j].x * width, stroke.points[j].y * height)
+                                    context.stroke()
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: pdfRoot.annotateMode
+                            preventStealing: true
+                            function normalizedPoint(x, y) {
+                                return { "x": Math.max(0, Math.min(1, x / width)),
+                                         "y": Math.max(0, Math.min(1, y / height)) }
+                            }
+                            onPressed: function(mouse) {
+                                const next = pdfRoot.pageStrokes.slice()
+                                next.push({ "color": "#b8323c", "width": 0.004,
+                                            "points": [normalizedPoint(mouse.x, mouse.y)] })
+                                pdfRoot.pageStrokes = next
+                            }
+                            onPositionChanged: function(mouse) {
+                                if (!pressed || pdfRoot.pageStrokes.length === 0)
+                                    return
+                                const next = pdfRoot.pageStrokes.slice()
+                                const active = next.pop()
+                                const points = active.points.slice()
+                                points.push(normalizedPoint(mouse.x, mouse.y))
+                                next.push({ "color": active.color, "width": active.width, "points": points })
+                                pdfRoot.pageStrokes = next
+                            }
+                            onReleased: pdfRoot.savePageAnnotations()
+                            onCanceled: pdfRoot.savePageAnnotations()
+                        }
+                    }
+
+                    Label {
+                        anchors.centerIn: parent
+                        visible: pdfDocument.status !== PdfDocument.Ready
+                        text: pdfDocument.status === PdfDocument.Error
+                            ? pdfDocument.error : qsTr("Choose a PDF file to open it locally.")
+                        color: "#f3f6f8"; font.pixelSize: 18; wrapMode: Text.Wrap
+                    }
+                }
+
+                Label {
+                    text: pdfRoot.annotateMode
+                        ? qsTr("Draw over the current page. Ink is saved in a separate local sidecar; the original PDF is unchanged.")
+                        : qsTr("Select text, search, and navigate pages. Turn on Annotate to draw with touch.")
+                    color: "#9fb4c2"; font.pixelSize: 13; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+            }
+        }
+    }
 
     Component {
         id: explainPage
