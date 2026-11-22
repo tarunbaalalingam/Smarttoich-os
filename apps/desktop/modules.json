@@ -44,8 +44,8 @@
   {
     "id": "explain-mode",
     "name": "SmartTouch Explain Mode",
-    "description": "Guided explanations and annotations",
-    "available": false
+    "description": "Create and present guided explanation steps offline",
+    "available": true
   },
   {
     "id": "pdf-studio",

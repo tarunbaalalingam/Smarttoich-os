@@ -3,6 +3,7 @@
 #include "MemoryStore.h"
 #include "ContinuityStore.h"
 #include "CloudBridgeStore.h"
+#include "ExplainStore.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -66,6 +67,7 @@ int main(int argc, char *argv[])
     MemoryStore memoryStore;
     ContinuityStore continuityStore;
     CloudBridgeStore cloudBridgeStore;
+    ExplainStore explainStore;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("moduleCatalog"), loadModuleCatalog());
     engine.rootContext()->setContextProperty(QStringLiteral("boardStore"), &boardStore);
@@ -73,6 +75,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("memoryStore"), &memoryStore);
     engine.rootContext()->setContextProperty(QStringLiteral("continuityStore"), &continuityStore);
     engine.rootContext()->setContextProperty(QStringLiteral("cloudBridgeStore"), &cloudBridgeStore);
+    engine.rootContext()->setContextProperty(QStringLiteral("explainStore"), &explainStore);
     engine.load(QUrl(QStringLiteral("qrc:/smarttouch/qml/Main.qml")));
 
     if (engine.rootObjects().isEmpty()) {

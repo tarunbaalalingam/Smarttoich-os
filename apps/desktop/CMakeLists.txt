@@ -10,6 +10,8 @@ qt_add_executable(smarttouch-desktop
     ContinuityStore.h
     CloudBridgeStore.cpp
     CloudBridgeStore.h
+    ExplainStore.cpp
+    ExplainStore.h
 )
 
 qt_add_resources(smarttouch-desktop smarttouch_desktop_resources

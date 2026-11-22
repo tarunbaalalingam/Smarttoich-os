@@ -158,6 +158,9 @@ ApplicationWindow {
                                 pageStack.push(continuityPage)
                                 continuityStore.refresh()
                                 window.statusMessage = qsTr("SmartTouch Continuity opened")
+                            } else if (modelData.id === "explain-mode" && modelData.available) {
+                                pageStack.push(explainPage)
+                                explainStore.loadSteps(lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : "")
                             } else if (modelData.id === "multi-view" && modelData.available) {
                                 pageStack.push(multiViewPage)
                                 window.statusMessage = qsTr("SmartTouch Multi-View opened")
@@ -675,6 +678,217 @@ ApplicationWindow {
         }
     }
 
+
+
+    Component {
+        id: explainPage
+        Item {
+            id: explainRoot
+            property string selectedLessonId: lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : ""
+            property int currentIndex: 0
+            property bool presenting: false
+            readonly property var currentStep: currentIndex >= 0 && currentIndex < explainStore.steps.length
+                                               ? explainStore.steps[currentIndex] : ({})
+
+            function loadSelectedLesson() {
+                explainStore.loadSteps(selectedLessonId)
+                currentIndex = 0
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                visible: explainRoot.presenting
+                color: "#101820"
+                z: 2
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 48
+                    spacing: 24
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label {
+                            text: qsTr("Step ") + (explainRoot.currentIndex + 1) + qsTr(" of ") + explainStore.steps.length
+                            color: "#9fb4c2"
+                            font.pixelSize: 20
+                        }
+                        Item { Layout.fillWidth: true }
+                        Button {
+                            text: qsTr("Exit presentation")
+                            Accessible.name: qsTr("Exit Explain Mode presentation")
+                            onClicked: explainRoot.presenting = false
+                        }
+                    }
+                    Label {
+                        text: explainRoot.currentStep.title || ""
+                        color: "#f3f6f8"
+                        font.pixelSize: 38
+                        font.bold: true
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+                    Label {
+                        text: explainRoot.currentStep.prompt || ""
+                        color: "#7cd0bd"
+                        font.pixelSize: 27
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: 18
+                        color: "#1b2a35"
+                        Label {
+                            anchors.fill: parent
+                            anchors.margins: 28
+                            text: explainRoot.currentStep.body || ""
+                            color: "#f3f6f8"
+                            font.pixelSize: 24
+                            wrapMode: Text.Wrap
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Button {
+                            text: qsTr("Previous")
+                            enabled: explainRoot.currentIndex > 0
+                            onClicked: explainRoot.currentIndex--
+                        }
+                        Item { Layout.fillWidth: true }
+                        Button {
+                            text: qsTr("Next")
+                            enabled: explainRoot.currentIndex + 1 < explainStore.steps.length
+                            onClicked: explainRoot.currentIndex++
+                        }
+                    }
+                }
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 14
+                visible: !explainRoot.presenting
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
+                    Label { text: qsTr("Explain Mode"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                    Button {
+                        text: qsTr("Present")
+                        enabled: explainStore.steps.length > 0
+                        Accessible.name: qsTr("Present explanation steps")
+                        onClicked: { explainRoot.currentIndex = 0; explainRoot.presenting = true }
+                    }
+                }
+                Label {
+                    text: qsTr("Build a short sequence of prompts and explanations, then present it one step at a time.")
+                    color: "#aebdc6"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                ComboBox {
+                    id: explainLessonPicker
+                    Layout.fillWidth: true
+                    model: lessonStore.lessons
+                    textRole: "title"
+                    valueRole: "id"
+                    Accessible.name: qsTr("Lesson for explanation steps")
+                    onCurrentValueChanged: {
+                        explainRoot.selectedLessonId = currentValue || ""
+                        explainRoot.loadSelectedLesson()
+                    }
+                    Component.onCompleted: currentIndex = count > 0 ? 0 : -1
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    TextField {
+                        id: stepTitle
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("Step title")
+                        Accessible.name: qsTr("Explanation step title")
+                        maximumLength: 100
+                    }
+                    Button {
+                        text: qsTr("Add step")
+                        enabled: explainRoot.selectedLessonId.length > 0
+                        Accessible.name: qsTr("Add explanation step")
+                        onClicked: {
+                            if (explainStore.addStep(explainRoot.selectedLessonId, stepTitle.text,
+                                                     stepPrompt.text, stepBody.text)) {
+                                stepTitle.clear()
+                                stepPrompt.clear()
+                                stepBody.clear()
+                                explainRoot.loadSelectedLesson()
+                                window.statusMessage = qsTr("Explanation step saved on this device")
+                            } else {
+                                window.statusMessage = explainStore.lastError
+                            }
+                        }
+                    }
+                }
+                TextField {
+                    id: stepPrompt
+                    Layout.fillWidth: true
+                    placeholderText: qsTr("Prompt or question")
+                    Accessible.name: qsTr("Explanation prompt")
+                    maximumLength: 200
+                }
+                TextArea {
+                    id: stepBody
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 100
+                    placeholderText: qsTr("Explanation")
+                    Accessible.name: qsTr("Explanation text")
+                    wrapMode: TextEdit.Wrap
+                }
+                Label {
+                    text: explainStore.lastError
+                    color: "#ffb4a8"; visible: text.length > 0; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                ListView {
+                    id: explanationList
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: explainStore.steps
+                    spacing: 8
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        width: explanationList.width
+                        height: 82
+                        radius: 12
+                        color: "#1b2a35"
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 16
+                            anchors.rightMargin: 12
+                            Label {
+                                text: (index + 1) + ". " + modelData.title + "\n" + modelData.prompt
+                                color: "#f3f6f8"
+                                font.pixelSize: 16
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                            }
+                            Button {
+                                text: qsTr("Present")
+                                Accessible.name: qsTr("Present step ") + (index + 1)
+                                onClicked: { explainRoot.currentIndex = index; explainRoot.presenting = true }
+                            }
+                        }
+                    }
+                    Label {
+                        anchors.centerIn: parent
+                        visible: explanationList.count === 0
+                        text: qsTr("No steps yet. Add a prompt and explanation above.")
+                        color: "#aebdc6"
+                    }
+                }
+            }
+        }
+    }
 
     Component {
         id: multiViewPage
