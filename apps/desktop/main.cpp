@@ -1,0 +1,67 @@
+#include <QCoreApplication>
+#include <QFile>
+#include <QGuiApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QVariantList>
+
+#include <cstdlib>
+
+namespace {
+
+QVariantList loadModuleCatalog()
+{
+    QFile catalogFile(QStringLiteral(":/smarttouch/modules.json"));
+    if (!catalogFile.open(QIODevice::ReadOnly)) {
+        qFatal("Unable to open embedded module catalog");
+    }
+
+    QJsonParseError parseError;
+    const auto document = QJsonDocument::fromJson(catalogFile.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isArray()) {
+        qFatal("Invalid embedded module catalog: %s", qPrintable(parseError.errorString()));
+    }
+
+    QVariantList modules;
+    const auto entries = document.array();
+    modules.reserve(entries.size());
+
+    for (const auto &entry : entries) {
+        if (!entry.isObject()) {
+            continue;
+        }
+
+        const auto object = entry.toObject();
+        if (object.value(QStringLiteral("id")).toString().isEmpty()
+            || object.value(QStringLiteral("name")).toString().isEmpty()) {
+            continue;
+        }
+
+        modules.append(object.toVariantMap());
+    }
+
+    return modules;
+}
+
+} // namespace
+
+int main(int argc, char *argv[])
+{
+    QGuiApplication app(argc, argv);
+    QCoreApplication::setOrganizationName(QStringLiteral("SmartTouch"));
+    QCoreApplication::setApplicationName(QStringLiteral("SmartTouch Desktop"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("moduleCatalog"), loadModuleCatalog());
+    engine.load(QUrl(QStringLiteral("qrc:/smarttouch/qml/Main.qml")));
+
+    if (engine.rootObjects().isEmpty()) {
+        return EXIT_FAILURE;
+    }
+
+    return app.exec();
+}
