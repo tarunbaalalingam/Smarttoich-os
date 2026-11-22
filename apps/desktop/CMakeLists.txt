@@ -16,6 +16,8 @@ qt_add_executable(smarttouch-desktop
     TransferStore.h
     SettingsStore.cpp
     SettingsStore.h
+    FirstBootStore.cpp
+    FirstBootStore.h
     ExplainStore.cpp
     ExplainStore.h
 )

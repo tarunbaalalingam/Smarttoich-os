@@ -74,8 +74,8 @@
   {
     "id": "first-boot",
     "name": "First-Boot Wizard",
-    "description": "Set up the classroom device",
-    "available": false
+    "description": "Configure the classroom device name and review first-run device information",
+    "available": true
   },
   {
     "id": "accessibility",

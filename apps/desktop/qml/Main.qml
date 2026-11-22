@@ -83,7 +83,7 @@ ApplicationWindow {
     StackView {
         id: pageStack
         anchors.fill: parent
-        initialItem: homePage
+        initialItem: firstBootStore.completed ? homePage : firstBootPage
     }
 
     Component {
@@ -148,7 +148,9 @@ ApplicationWindow {
                         height: moduleGrid.cellHeight - 12
                         hoverEnabled: true
                         onClicked: {
-                            if (modelData.id === "board" && modelData.available) {
+                            if (modelData.id === "first-boot" && modelData.available) {
+                                pageStack.push(firstBootPage)
+                            } else if (modelData.id === "board" && modelData.available) {
                                 pageStack.push(boardPage)
                                 window.statusMessage = qsTr("SmartTouch Board opened")
                             } else if (modelData.id === "lesson-space" && modelData.available) {
@@ -2040,4 +2042,93 @@ ApplicationWindow {
             }
         }
     }
+
+    Component {
+        id: firstBootPage
+
+        Item {
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 28
+                spacing: 18
+
+                Label {
+                    text: qsTr("Welcome to SmartTouch")
+                    color: "#f3f6f8"
+                    font.pixelSize: 30
+                    font.bold: true
+                    Layout.fillWidth: true
+                    Accessible.heading: Accessible.H1
+                }
+
+                Label {
+                    text: qsTr("Set up this classroom display. Your name and preferences are stored locally and remain available offline.")
+                    color: "#b8c8d0"
+                    font.pixelSize: 17
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+
+                Label {
+                    text: qsTr("Device name")
+                    color: "#f3f6f8"
+                    font.pixelSize: 18
+                    font.bold: true
+                }
+
+                TextField {
+                    id: firstBootName
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: 720
+                    text: firstBootStore.deviceName
+                    placeholderText: qsTr("For example: Room 1 Display")
+                    maximumLength: 48
+                    Accessible.name: qsTr("Classroom device name")
+                }
+
+                Label {
+                    text: qsTr("Display detected: %1").arg(settingsStore.displayResolution)
+                    color: "#b8c8d0"
+                    font.pixelSize: 16
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+
+                Label {
+                    text: qsTr("Language: English (available in this release)")
+                    color: "#b8c8d0"
+                    font.pixelSize: 16
+                    Layout.fillWidth: true
+                }
+
+                Item { Layout.fillHeight: true }
+
+                Label {
+                    text: qsTr("Cloud sync can be configured later in Classroom Bridge. It requires your own HTTPS relay and credentials; setup works without a network.")
+                    color: "#b8c8d0"
+                    font.pixelSize: 15
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button {
+                        text: qsTr("Continue to SmartTouch")
+                        Accessible.name: qsTr("Complete first-run setup")
+                        onClicked: {
+                            if (firstBootStore.completeSetup(firstBootName.text)) {
+                                pageStack.replace(homePage)
+                                window.statusMessage = qsTr("Setup saved on this device")
+                            } else {
+                                window.statusMessage = qsTr("Enter a device name with at least one visible character")
+                            }
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+            }
+        }
+    }
+
 }
