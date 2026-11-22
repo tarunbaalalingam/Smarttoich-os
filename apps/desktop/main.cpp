@@ -1,4 +1,5 @@
 #include "BoardStore.h"
+#include "LessonStore.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -58,9 +59,11 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationVersion(QStringLiteral("0.1.0"));
 
     BoardStore boardStore;
+    LessonStore lessonStore;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("moduleCatalog"), loadModuleCatalog());
     engine.rootContext()->setContextProperty(QStringLiteral("boardStore"), &boardStore);
+    engine.rootContext()->setContextProperty(QStringLiteral("lessonStore"), &lessonStore);
     engine.load(QUrl(QStringLiteral("qrc:/smarttouch/qml/Main.qml")));
 
     if (engine.rootObjects().isEmpty()) {

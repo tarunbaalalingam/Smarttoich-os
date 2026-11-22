@@ -2,6 +2,8 @@ qt_add_executable(smarttouch-desktop
     main.cpp
     BoardStore.cpp
     BoardStore.h
+    LessonStore.cpp
+    LessonStore.h
 )
 
 qt_add_resources(smarttouch-desktop smarttouch_desktop_resources

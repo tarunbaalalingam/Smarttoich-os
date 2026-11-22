@@ -14,8 +14,8 @@
   {
     "id": "lesson-space",
     "name": "SmartTouch LessonSpace",
-    "description": "Organize lesson materials",
-    "available": false
+    "description": "Create and rename offline lesson workspaces",
+    "available": true
   },
   {
     "id": "lesson-memory",

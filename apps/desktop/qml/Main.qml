@@ -147,6 +147,10 @@ ApplicationWindow {
                             if (modelData.id === "board" && modelData.available) {
                                 pageStack.push(boardPage)
                                 window.statusMessage = qsTr("SmartTouch Board opened")
+                            } else if (modelData.id === "lesson-space" && modelData.available) {
+                                pageStack.push(lessonSpacePage)
+                                lessonStore.refresh()
+                                window.statusMessage = qsTr("SmartTouch LessonSpace opened")
                             } else if (modelData.id === "desktop") {
                                 window.statusMessage = qsTr("The desktop shell is running.")
                             } else if (!modelData.available) {
@@ -197,6 +201,149 @@ ApplicationWindow {
 
                         Accessible.name: modelData.name
                         Accessible.description: modelData.description
+                    }
+                }
+            }
+        }
+    }
+
+
+    Component {
+        id: lessonSpacePage
+
+        Item {
+            id: lessonSpaceRoot
+            property string editingId: ""
+
+            Dialog {
+                id: renameDialog
+                modal: true
+                title: qsTr("Rename lesson")
+                standardButtons: Dialog.Ok | Dialog.Cancel
+                anchors.centerIn: parent
+                contentItem: TextField {
+                    id: renameField
+                    placeholderText: qsTr("Lesson name")
+                    Accessible.name: qsTr("New lesson name")
+                }
+                onOpened: {
+                    const item = lessonStore.lessons.find(function(entry) {
+                        return entry.id === lessonSpaceRoot.editingId
+                    })
+                    renameField.text = item ? item.title : ""
+                    renameField.forceActiveFocus()
+                }
+                onAccepted: {
+                    if (lessonStore.renameLesson(lessonSpaceRoot.editingId, renameField.text))
+                        window.statusMessage = qsTr("Lesson renamed on this device")
+                    else
+                        window.statusMessage = lessonStore.lastError
+                }
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 16
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button {
+                        text: qsTr("Back")
+                        Accessible.name: qsTr("Return to desktop")
+                        onClicked: pageStack.pop()
+                    }
+                    Label {
+                        text: qsTr("LessonSpace")
+                        color: "#f3f6f8"
+                        font.pixelSize: 26
+                        font.bold: true
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+
+                Label {
+                    text: qsTr("Create and organize offline lesson workspaces. Lesson materials can be added in a later feature.")
+                    color: "#aebdc6"
+                    font.pixelSize: 16
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    TextField {
+                        id: lessonTitleField
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("New lesson name")
+                        Accessible.name: qsTr("New lesson name")
+                        maximumLength: 120
+                    }
+                    Button {
+                        text: qsTr("Create")
+                        Accessible.name: qsTr("Create lesson workspace")
+                        onClicked: {
+                            if (lessonStore.createLesson(lessonTitleField.text)) {
+                                lessonTitleField.clear()
+                                window.statusMessage = qsTr("Lesson workspace created on this device")
+                            } else {
+                                window.statusMessage = lessonStore.lastError
+                            }
+                        }
+                    }
+                }
+
+                Label {
+                    text: lessonStore.lastError
+                    color: "#ffb4a8"
+                    visible: text.length > 0
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+
+                ListView {
+                    id: lessonList
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: lessonStore.lessons
+                    spacing: 8
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: lessonList.width
+                        height: 76
+                        radius: 12
+                        color: "#1b2a35"
+                        border.color: "#31434f"
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 18
+                            anchors.rightMargin: 12
+                            Label {
+                                text: modelData.title
+                                color: "#f3f6f8"
+                                font.pixelSize: 18
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                            }
+                            Button {
+                                text: qsTr("Rename")
+                                Accessible.name: qsTr("Rename lesson ") + modelData.title
+                                onClicked: {
+                                    lessonSpaceRoot.editingId = modelData.id
+                                    renameDialog.open()
+                                }
+                            }
+                        }
+                    }
+                    Label {
+                        anchors.centerIn: parent
+                        visible: lessonList.count === 0
+                        text: qsTr("No lessons yet. Create a workspace above.")
+                        color: "#aebdc6"
+                        font.pixelSize: 16
                     }
                 }
             }
