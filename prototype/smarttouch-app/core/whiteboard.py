@@ -47,7 +47,8 @@ class WhiteboardCanvas(QWidget):
         # Undo/Redo
         self.undo_stack = []
         self.redo_stack = []
-        self.max_undo_steps = 50
+        self.max_undo_steps = 8
+        self.max_history_bytes = 64 * 1024 * 1024
         
         # Shape drawing
         self.shape_start = QPoint()
@@ -67,6 +68,26 @@ class WhiteboardCanvas(QWidget):
         self.canvas.fill(Qt.GlobalColor.white)
         self.update()
     
+    def _snapshot_bytes(self, image):
+        """Estimate the uncompressed canvas memory used by a history frame."""
+        return max(0, image.width() * image.height() * 4)
+
+    def _trim_history(self):
+        while len(self.undo_stack) > self.max_undo_steps:
+            self.undo_stack.pop(0)
+        while sum(self._snapshot_bytes(frame) for frame in self.undo_stack + self.redo_stack) > self.max_history_bytes:
+            if self.undo_stack:
+                self.undo_stack.pop(0)
+            elif self.redo_stack:
+                self.redo_stack.pop(0)
+            else:
+                break
+
+    def _push_undo_snapshot(self):
+        self.undo_stack.append(self.canvas.copy())
+        self.redo_stack.clear()
+        self._trim_history()
+
     def set_tool(self, tool):
         """Set current drawing tool"""
         self.current_tool = tool
@@ -91,11 +112,8 @@ class WhiteboardCanvas(QWidget):
             if self.current_tool in [Tool.LINE, Tool.RECTANGLE, Tool.CIRCLE]:
                 self.shape_start = event.pos()
             
-            # Save state for undo
-            self.undo_stack.append(self.canvas.copy())
-            if len(self.undo_stack) > self.max_undo_steps:
-                self.undo_stack.pop(0)
-            self.redo_stack.clear()
+            # Save state for undo within the configured RAM budget.
+            self._push_undo_snapshot()
             
             # Draw single dot for pen/marker
             if self.current_tool in [Tool.PEN, Tool.MARKER]:
@@ -177,6 +195,7 @@ class WhiteboardCanvas(QWidget):
         if self.undo_stack:
             self.redo_stack.append(self.canvas.copy())
             self.canvas = self.undo_stack.pop()
+            self._trim_history()
             self.update()
     
     def redo(self):
@@ -184,13 +203,13 @@ class WhiteboardCanvas(QWidget):
         if self.redo_stack:
             self.undo_stack.append(self.canvas.copy())
             self.canvas = self.redo_stack.pop()
+            self._trim_history()
             self.update()
     
     def clear_canvas(self):
         """Clear the entire canvas"""
-        self.undo_stack.append(self.canvas.copy())
+        self._push_undo_snapshot()
         self.canvas.fill(Qt.GlobalColor.white)
-        self.redo_stack.clear()
         self.update()
     
     def save_canvas(self, filepath):
@@ -200,8 +219,9 @@ class WhiteboardCanvas(QWidget):
     def load_canvas(self, filepath):
         """Load canvas from file"""
         if Path(filepath).exists():
-            self.undo_stack.append(self.canvas.copy())
+            self._push_undo_snapshot()
             self.canvas.load(str(filepath))
+            self._trim_history()
             self.update()
     
     def can_undo(self):
