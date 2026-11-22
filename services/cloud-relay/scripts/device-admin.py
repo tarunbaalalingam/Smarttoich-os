@@ -29,7 +29,9 @@ def main() -> int:
     revoke.add_argument("device_id", help="device UUID printed when it was created")
     args = parser.parse_args()
 
-    admin_token = getpass.getpass("Relay admin token: ").strip()
+    admin_token = os.environ.get("ADMIN_TOKEN", "").strip()
+    if not admin_token:
+        admin_token = getpass.getpass("Relay admin token: ").strip()
     if not admin_token:
         parser.error("admin token cannot be empty")
     if args.command == "create" and not 1 <= len(args.name.strip()) <= 80:
