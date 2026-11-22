@@ -56,8 +56,8 @@
   {
     "id": "smart-transfer",
     "name": "SmartTouch SmartTransfer",
-    "description": "Import and export lesson files",
-    "available": false
+    "description": "Import and export bounded offline lesson bundles",
+    "available": true
   },
   {
     "id": "media-centre",

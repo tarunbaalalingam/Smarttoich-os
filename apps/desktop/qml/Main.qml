@@ -160,6 +160,8 @@ ApplicationWindow {
                                 pageStack.push(continuityPage)
                                 continuityStore.refresh()
                                 window.statusMessage = qsTr("SmartTouch Continuity opened")
+                            } else if (modelData.id === "smart-transfer" && modelData.available) {
+                                pageStack.push(smartTransferPage)
                             } else if (modelData.id === "pdf-studio" && modelData.available) {
                                 pageStack.push(pdfStudioPage)
                             } else if (modelData.id === "explain-mode" && modelData.available) {
@@ -684,6 +686,121 @@ ApplicationWindow {
 
 
 
+
+
+    Component {
+        id: smartTransferPage
+        Item {
+            id: transferRoot
+            property string selectedLessonId: lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : ""
+
+            FileDialog {
+                id: exportDialog
+                title: qsTr("Export lesson bundle")
+                fileMode: FileDialog.SaveFile
+                defaultSuffix: "stlesson"
+                nameFilters: [qsTr("SmartTouch lesson bundles (*.stlesson)")]
+                onAccepted: {
+                    const lesson = lessonStore.lessons.find(function(item) {
+                        return item.id === transferRoot.selectedLessonId
+                    })
+                    if (!lesson) {
+                        window.statusMessage = qsTr("Choose a lesson to export.")
+                        return
+                    }
+                    const notes = memoryStore.exportNotes(lesson.id)
+                    if (memoryStore.lastError.length > 0) {
+                        window.statusMessage = memoryStore.lastError
+                        return
+                    }
+                    if (transferStore.exportBundle(selectedFile, lesson.title, notes))
+                        window.statusMessage = qsTr("Lesson bundle exported")
+                    else
+                        window.statusMessage = transferStore.lastError
+                }
+            }
+
+            FileDialog {
+                id: importDialog
+                title: qsTr("Import lesson bundle")
+                fileMode: FileDialog.OpenFile
+                nameFilters: [qsTr("SmartTouch lesson bundles (*.stlesson)")]
+                onAccepted: {
+                    const imported = transferStore.importBundle(selectedFile)
+                    if (imported.id) {
+                        lessonStore.refresh()
+                        window.statusMessage = qsTr("Imported lesson: ") + imported.title
+                    } else {
+                        window.statusMessage = transferStore.lastError
+                    }
+                }
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 16
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
+                    Label { text: qsTr("SmartTransfer"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                }
+                Label {
+                    text: qsTr("Move lesson notes between SmartTouch devices with a portable .stlesson bundle. Import always creates a new lesson.")
+                    color: "#aebdc6"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                ComboBox {
+                    id: transferLessonPicker
+                    Layout.fillWidth: true
+                    model: lessonStore.lessons
+                    textRole: "title"
+                    valueRole: "id"
+                    Accessible.name: qsTr("Lesson to export")
+                    onCurrentValueChanged: transferRoot.selectedLessonId = currentValue || ""
+                    Component.onCompleted: currentIndex = count > 0 ? 0 : -1
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button {
+                        text: qsTr("Export lesson")
+                        enabled: transferRoot.selectedLessonId.length > 0
+                        Accessible.name: qsTr("Export selected lesson")
+                        onClicked: exportDialog.open()
+                    }
+                    Button {
+                        text: qsTr("Import lesson")
+                        Accessible.name: qsTr("Import lesson bundle")
+                        onClicked: importDialog.open()
+                    }
+                }
+                Label {
+                    text: transferStore.lastError
+                    color: "#ffb4a8"; visible: text.length > 0; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 14
+                    color: "#1b2a35"
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 20
+                        Label { text: qsTr("Bundle contents"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                        Label {
+                            text: qsTr("Stage 9 transfers lesson titles and text notes. Files, PDF annotations, explanation cards, and whiteboard drawings remain on the source device.")
+                            color: "#b3c2ca"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                        }
+                        Label {
+                            text: qsTr("Bundles are validated JSON, limited to 8 MiB, and imported notes receive new IDs.")
+                            color: "#91a4af"; font.pixelSize: 15; wrapMode: Text.Wrap; Layout.fillWidth: true
+                        }
+                        Item { Layout.fillHeight: true }
+                    }
+                }
+            }
+        }
+    }
 
     Component {
         id: pdfStudioPage

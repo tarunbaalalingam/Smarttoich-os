@@ -12,6 +12,8 @@ qt_add_executable(smarttouch-desktop
     CloudBridgeStore.h
     PdfAnnotationStore.cpp
     PdfAnnotationStore.h
+    TransferStore.cpp
+    TransferStore.h
     ExplainStore.cpp
     ExplainStore.h
 )
