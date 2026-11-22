@@ -6,7 +6,7 @@ This guide runs the relay on a Linux VM you control. The Pi image does not host 
 
 Choose a supported 64-bit Linux VM and point a DNS A record (and, if used, AAAA record) for a name such as `bridge.example.edu` at it. Allow inbound TCP 80 and 443 in both the VM provider firewall and the VM firewall. Restrict SSH to administrator addresses where possible. Caddy uses those public ports to obtain and renew HTTPS certificates automatically. See [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https).
 
-Install Docker Engine and its Compose plugin from Docker's official package repository by following [Docker Engine installation](https://docs.docker.com/engine/install/) and [Compose plugin installation](https://docs.docker.com/compose/install/linux/). Keep using `sudo docker ...`; do not add a general login account to the `docker` group, which grants root-equivalent access.
+Install Python 3 if it is not already present; the enrollment helper uses only Python's standard library. Install Docker Engine and its Compose plugin from Docker's official package repository by following [Docker Engine installation](https://docs.docker.com/engine/install/) and [Compose plugin installation](https://docs.docker.com/compose/install/linux/). Keep using `sudo docker ...`; do not add a general login account to the `docker` group, which grants root-equivalent access.
 
 Install Caddy using its [official installation instructions](https://caddyserver.com/docs/install). The example Caddyfile in this directory sends public HTTPS traffic to the relay's loopback-only port. Do not open port 8088 publicly.
 
@@ -66,8 +66,9 @@ sudo bash -c 'cd /opt/smarttouch-cloud && set -a && . ./.env && set +a && exec p
 Read the printed token file locally when you are ready to enter it, then remove that file after both clients are paired:
 
 ```sh
-sudo cat /opt/smarttouch-cloud/smarttouch-device-<device-id>.json
-sudo rm /opt/smarttouch-cloud/smarttouch-device-<device-id>.json
+DEVICE_ID=replace-with-device-uuid
+sudo cat "/opt/smarttouch-cloud/smarttouch-device-${DEVICE_ID}.json"
+sudo rm -- "/opt/smarttouch-cloud/smarttouch-device-${DEVICE_ID}.json"
 ```
 
 On the Pi, open Classroom Bridge, enter `https://bridge.example.edu` and the device token, save, then choose **Sync now**. On the phone, open that same HTTPS URL and enter the same device token. The admin token and pepper stay on the VM; never enter them on the Pi or phone.
@@ -75,7 +76,8 @@ On the Pi, open Classroom Bridge, enter `https://bridge.example.edu` and the dev
 To revoke a lost or replaced device, use its device ID:
 
 ```sh
-sudo bash -c 'cd /opt/smarttouch-cloud && set -a && . ./.env && set +a && exec python3 scripts/device-admin.py https://bridge.example.edu revoke <device-id>'
+DEVICE_ID=replace-with-device-uuid
+sudo bash -c 'cd /opt/smarttouch-cloud && set -a && . ./.env && set +a && exec python3 scripts/device-admin.py https://bridge.example.edu revoke "$1"' _ "$DEVICE_ID"
 ```
 
 Revocation invalidates the device token. Create a new device token and enter it on the Pi and phone.
@@ -101,7 +103,8 @@ To restore a database backup, stop the relay first. Make a temporary root-owned 
 
 ```sh
 sudo install -d -o root -g 10001 -m 0750 /var/backups/smarttouch/restore
-sudo install -o root -g 10001 -m 0640 /var/backups/smarttouch/relay-<timestamp>.sqlite3 /var/backups/smarttouch/restore/restore.sqlite3
+BACKUP_FILE=/var/backups/smarttouch/relay-20261122T120000Z.sqlite3
+sudo install -o root -g 10001 -m 0640 "$BACKUP_FILE" /var/backups/smarttouch/restore/restore.sqlite3
 cd /opt/smarttouch-cloud
 sudo docker compose stop classroom-bridge
 sudo docker compose run --rm --no-deps -v /var/backups/smarttouch/restore:/backup:ro --entrypoint python classroom-bridge -c 'import sqlite3; source=sqlite3.connect("/backup/restore.sqlite3"); target=sqlite3.connect("/data/classroom-bridge.sqlite3"); source.backup(target); target.close(); source.close()'
