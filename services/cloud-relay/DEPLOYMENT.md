@@ -84,7 +84,7 @@ Revocation invalidates the device token. Create a new device token and enter it 
 
 ## 4. Back up and recover relay data
 
-Back up before upgrading the service. The SQLite online backup API produces a consistent copy while the relay is running. Store backups outside the container volume and restrict their permissions:
+Back up before upgrading the service. The SQLite online backup API produces a consistent copy while the relay is running. Store backups outside the container volume, restrict their permissions, and encrypt any copy moved off the VM; the database contains classroom data:
 
 ```sh
 sudo install -d -o root -g root -m 0700 /var/backups/smarttouch
