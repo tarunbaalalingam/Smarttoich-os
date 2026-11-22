@@ -183,7 +183,7 @@ async def read_json_limited(request: Request, limit: int) -> dict:
 def admin_authorized(request: Request) -> None:
     supplied = request.headers.get("authorization", "")
     expected = "Bearer " + os.environ["ADMIN_TOKEN"]
-    if not hmac.compare_digest(supplied, expected):
+    if not hmac.compare_digest(supplied.encode("utf-8", errors="replace"), expected.encode("utf-8")):
         raise HTTPException(401, "Unauthorized")
 
 

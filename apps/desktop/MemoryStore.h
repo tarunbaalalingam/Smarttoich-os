@@ -11,6 +11,8 @@ public:
     QString lastError() const;
     Q_INVOKABLE bool saveNote(const QString &lessonId, const QString &title, const QString &body);
     Q_INVOKABLE QVariantList search(const QString &lessonId, const QString &query);
+    Q_INVOKABLE QVariantList exportNotes(const QString &lessonId);
+    Q_INVOKABLE bool mergeNotes(const QString &lessonId, const QVariantList &notes);
 signals:
     void lastErrorChanged();
 private:

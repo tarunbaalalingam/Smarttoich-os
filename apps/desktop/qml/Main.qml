@@ -158,6 +158,8 @@ ApplicationWindow {
                                 pageStack.push(continuityPage)
                                 continuityStore.refresh()
                                 window.statusMessage = qsTr("SmartTouch Continuity opened")
+                            } else if (modelData.id === "classroom-bridge" && modelData.available) {
+                                pageStack.push(classroomBridgePage)
                             } else if (modelData.id === "desktop") {
                                 window.statusMessage = qsTr("The desktop shell is running.")
                             } else if (!modelData.available) {
@@ -556,6 +558,112 @@ ApplicationWindow {
                         Label {
                             text: continuityStore.lastHandoffTime
                             color: "#91a4af"; font.pixelSize: 14
+                        }
+                        Item { Layout.fillHeight: true }
+                    }
+                }
+            }
+        }
+    }
+
+
+    Connections {
+        target: cloudBridgeStore
+        function onSnapshotReady(remoteSnapshot, revision) {
+            let failed = false
+            const remoteLessons = remoteSnapshot.lessons || []
+            const localLessons = lessonStore.lessons
+            for (let index = 0; index < remoteLessons.length; ++index) {
+                const remoteLesson = remoteLessons[index]
+                const localLesson = localLessons.find(function(item) { return item.id === remoteLesson.id })
+                if (localLesson && !memoryStore.mergeNotes(localLesson.id, remoteLesson.notes || [])) {
+                    window.statusMessage = memoryStore.lastError
+                    failed = true
+                    break
+                }
+            }
+            if (failed)
+                return
+            const mergedLessons = localLessons.map(function(item) {
+                return { id: item.id, title: item.title, notes: memoryStore.exportNotes(item.id) }
+            })
+            for (let remoteIndex = 0; remoteIndex < remoteLessons.length; ++remoteIndex) {
+                const remoteLesson = remoteLessons[remoteIndex]
+                if (!localLessons.some(function(item) { return item.id === remoteLesson.id }))
+                    mergedLessons.push(remoteLesson)
+            }
+            const remoteHandoff = remoteSnapshot.lastHandoff
+            let handoff = continuityStore.loadHandoff()
+            if (remoteHandoff && remoteHandoff.lessonId
+                    && (!handoff.lessonId || remoteHandoff.savedAt > handoff.savedAt)) {
+                const matchingLesson = localLessons.some(function(item) { return item.id === remoteHandoff.lessonId })
+                if (matchingLesson) {
+                    continuityStore.saveHandoff(remoteHandoff.lessonId, remoteHandoff.strokes || [])
+                    handoff = continuityStore.loadHandoff()
+                } else {
+                    handoff = remoteHandoff
+                }
+            }
+            const snapshot = {
+                schemaVersion: 1,
+                updatedAt: new Date().toISOString(),
+                lessons: mergedLessons,
+                lastHandoff: handoff.lessonId ? handoff : null
+            }
+            cloudBridgeStore.publishSnapshot(snapshot, revision)
+        }
+        function onOperationFinished(success, message, revision) {
+            window.statusMessage = success ? message + qsTr(" Revision ") + revision : message
+        }
+    }
+
+    Component {
+        id: classroomBridgePage
+        Item {
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 16
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
+                    Label { text: qsTr("Classroom Bridge"); color: "#f3f6f8"; font.pixelSize: 26; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                }
+                Label {
+                    text: cloudBridgeStore.configured
+                        ? qsTr("This device syncs lesson notes and the latest handoff with your HTTPS cloud relay.")
+                        : qsTr("Cloud mode is not configured. Set the relay URL and device token in the protected system service environment.")
+                    color: "#b3c2ca"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                Button {
+                    text: qsTr("Sync now")
+                    enabled: cloudBridgeStore.configured
+                    Accessible.name: qsTr("Sync classroom data with cloud")
+                    onClicked: cloudBridgeStore.fetchSnapshot()
+                }
+                Label {
+                    text: cloudBridgeStore.lastError
+                    color: "#ffb4a8"; visible: text.length > 0; wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 12
+                    color: "#1b2a35"
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 20
+                        Label { text: qsTr("Cloud status"); color: "#f3f6f8"; font.pixelSize: 20; font.bold: true }
+                        Label {
+                            text: cloudBridgeStore.configured
+                                ? qsTr("Connected configuration · revision ") + cloudBridgeStore.revision
+                                : qsTr("Offline local work continues until an HTTPS relay is configured.")
+                            color: "#b3c2ca"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true
+                        }
+                        Label {
+                            text: qsTr("The phone app uses the same device token at the relay. Notes merge by ID; a cloud handoff restores only when it is newer than the local handoff.")
+                            color: "#91a4af"; font.pixelSize: 15; wrapMode: Text.Wrap; Layout.fillWidth: true
                         }
                         Item { Layout.fillHeight: true }
                     }

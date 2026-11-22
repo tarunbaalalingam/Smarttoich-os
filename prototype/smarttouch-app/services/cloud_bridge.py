@@ -1,5 +1,6 @@
 """Small HTTPS client for the provider-neutral SmartTouch cloud relay."""
 import json
+import re
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlunsplit, urljoin
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -27,8 +28,8 @@ class CloudBridgeClient:
             raise ValueError("Cloud relay URL must be HTTPS and must not contain credentials.")
         if parsed.query or parsed.fragment:
             raise ValueError("Cloud relay URL cannot contain a query or fragment.")
-        if not token or len(token) > 256:
-            raise ValueError("A valid device token is required.")
+        if not token or not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", token):
+            raise ValueError("A valid URL-safe device token is required.")
         self.base_url = urlunsplit((parsed.scheme, parsed.netloc, parsed.path.rstrip("/") + "/", "", ""))
         self.token = token
         self.timeout = min(max(float(timeout), 2.0), 20.0)

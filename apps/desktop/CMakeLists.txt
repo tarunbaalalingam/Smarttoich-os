@@ -8,6 +8,8 @@ qt_add_executable(smarttouch-desktop
     MemoryStore.h
     ContinuityStore.cpp
     ContinuityStore.h
+    CloudBridgeStore.cpp
+    CloudBridgeStore.h
 )
 
 qt_add_resources(smarttouch-desktop smarttouch_desktop_resources
@@ -24,6 +26,7 @@ target_link_libraries(smarttouch-desktop
         Qt6::Qml
         Qt6::Quick
         Qt6::QuickControls2
+        Qt6::Network
 )
 
 install(TARGETS smarttouch-desktop

@@ -32,8 +32,8 @@
   {
     "id": "classroom-bridge",
     "name": "SmartTouch Classroom Bridge",
-    "description": "Share with classroom devices",
-    "available": false
+    "description": "Sync lesson notes and handoffs through your HTTPS cloud relay",
+    "available": true
   },
   {
     "id": "multi-view",
