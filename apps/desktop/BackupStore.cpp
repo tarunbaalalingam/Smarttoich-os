@@ -29,21 +29,24 @@ bool crypt(const QByteArray &input, const QByteArray &key, bool encrypt, QByteAr
 {
     if (encrypt) {
         QByteArray nonce(12, Qt::Uninitialized);
-        if (RAND_bytes(reinterpret_cast<unsigned char *>(nonce.data()), nonce.size()) != 1) return false;
+        if (RAND_bytes(reinterpret_cast<unsigned char *>(nonce.data()), static_cast<int>(nonce.size())) != 1) return false;
         EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
         if (!ctx) return false;
         QByteArray ciphertext(input.size() + 16, Qt::Uninitialized);
-        int written = 0, finalWritten = 0;
+        int written = 0, finalWritten = 0, aadWritten = 0;
         bool ok = EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) == 1
-            && EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, nonce.size(), nullptr) == 1
+            && EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, static_cast<int>(nonce.size()), nullptr) == 1
             && EVP_EncryptInit_ex(ctx, nullptr, nullptr,
                 reinterpret_cast<const unsigned char *>(key.constData()),
-                reinterpret_cast<const unsigned char *>(nonce.constData())) == 1
-            && EVP_EncryptUpdate(ctx, reinterpret_cast<unsigned char *>(ciphertext.data()), &written,
-                reinterpret_cast<const unsigned char *>(input.constData()), input.size()) == 1
+                reinterpret_cast<const unsigned char *>(nonce.constData())) == 1;
+        if (ok && !aad.isEmpty())
+            ok = EVP_EncryptUpdate(ctx, nullptr, &aadWritten,
+                reinterpret_cast<const unsigned char *>(aad.constData()), static_cast<int>(aad.size())) == 1;
+        ok = ok && EVP_EncryptUpdate(ctx, reinterpret_cast<unsigned char *>(ciphertext.data()), &written,
+                reinterpret_cast<const unsigned char *>(input.constData()), static_cast<int>(input.size())) == 1
             && EVP_EncryptFinal_ex(ctx, reinterpret_cast<unsigned char *>(ciphertext.data()) + written, &finalWritten) == 1;
         QByteArray tag(16, Qt::Uninitialized);
-        ok = ok && EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, tag.size(), tag.data()) == 1;
+        ok = ok && EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, static_cast<int>(tag.size()), tag.data()) == 1;
         EVP_CIPHER_CTX_free(ctx);
         if (!ok) return false;
         ciphertext.resize(written + finalWritten);
@@ -55,15 +58,18 @@ bool crypt(const QByteArray &input, const QByteArray &key, bool encrypt, QByteAr
     EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
     if (!ctx) return false;
     QByteArray plain(ciphertext.size() + 16, Qt::Uninitialized);
-    int written = 0, finalWritten = 0;
+    int written = 0, finalWritten = 0, aadWritten = 0;
     bool ok = EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) == 1
-        && EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, nonce.size(), nullptr) == 1
+        && EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, static_cast<int>(nonce.size()), nullptr) == 1
         && EVP_DecryptInit_ex(ctx, nullptr, nullptr,
             reinterpret_cast<const unsigned char *>(key.constData()),
-            reinterpret_cast<const unsigned char *>(nonce.constData())) == 1
-        && EVP_DecryptUpdate(ctx, reinterpret_cast<unsigned char *>(plain.data()), &written,
-            reinterpret_cast<const unsigned char *>(ciphertext.constData()), ciphertext.size()) == 1
-        && EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, tag.size(), const_cast<char *>(tag.constData())) == 1
+            reinterpret_cast<const unsigned char *>(nonce.constData())) == 1;
+    if (ok && !aad.isEmpty())
+        ok = EVP_DecryptUpdate(ctx, nullptr, &aadWritten,
+            reinterpret_cast<const unsigned char *>(aad.constData()), static_cast<int>(aad.size())) == 1;
+    ok = ok && EVP_DecryptUpdate(ctx, reinterpret_cast<unsigned char *>(plain.data()), &written,
+            reinterpret_cast<const unsigned char *>(ciphertext.constData()), static_cast<int>(ciphertext.size())) == 1
+        && EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, static_cast<int>(tag.size()), const_cast<char *>(tag.constData())) == 1
         && EVP_DecryptFinal_ex(ctx, reinterpret_cast<unsigned char *>(plain.data()) + written, &finalWritten) == 1;
     EVP_CIPHER_CTX_free(ctx);
     if (!ok) return false;
