@@ -1,0 +1,2 @@
+"""SmartTouch core module"""
+

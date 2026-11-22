@@ -54,3 +54,7 @@ See [docs/development/build.md](docs/development/build.md) for package and targe
 ## Supplied image audit
 
 The supplied `SmartTouch-OS-v1.0.0.img` was inspected and is not ready to flash: its FAT partition lacks the Raspberry Pi 4 kernel and firmware, and its `cmdline.txt` contains a placeholder root PARTUUID. See the [audit report](docs/audits/image-v1.0.0.md) and run the read-only [image validator](tools/validate-image.py) before using a build. No final image is published from this artifact.
+
+## Python prototype
+
+The user-provided Python whiteboard and safe bring-up scripts are preserved under [`prototype/`](prototype/README.md) for migration and comparison. The primary OS direction remains the Qt 6/C++ desktop described above; the prototype is not a release image or a second production desktop.

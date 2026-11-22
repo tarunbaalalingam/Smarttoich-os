@@ -1,0 +1,9 @@
+image/*.img
+image/*.img.xz
+image/*.img.zst
+image/*.zip
+image/*.sha256
+image/*.meta
+__pycache__/
+*.py[cod]
+
