@@ -94,5 +94,11 @@
     "name": "SmartTouch Originality Lab",
     "description": "Record source citations and a dated lesson revision history",
     "available": true
+  },
+  {
+    "id": "backup-recovery",
+    "name": "SmartTouch Backup and Recovery",
+    "description": "Create encrypted offline backups and recover files into a separate folder",
+    "available": true
   }
 ]

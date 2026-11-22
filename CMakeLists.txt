@@ -10,4 +10,6 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Netwo
 
 qt_standard_project_setup()
 
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+
 add_subdirectory(apps/desktop)

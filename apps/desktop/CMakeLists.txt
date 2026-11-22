@@ -24,6 +24,8 @@ qt_add_executable(smarttouch-desktop
     SecurityStore.h
     OriginalityStore.cpp
     OriginalityStore.h
+    BackupStore.cpp
+    BackupStore.h
     ExplainStore.cpp
     ExplainStore.h
 )
@@ -46,6 +48,7 @@ target_link_libraries(smarttouch-desktop
         Qt6::Pdf
         Qt6::QuickDialogs2
         Qt6::Multimedia
+        OpenSSL::Crypto
 )
 
 install(TARGETS smarttouch-desktop

@@ -11,6 +11,7 @@
 #include "AccessibilityStore.h"
 #include "SecurityStore.h"
 #include "OriginalityStore.h"
+#include "BackupStore.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -82,6 +83,7 @@ int main(int argc, char *argv[])
     AccessibilityStore accessibilityStore;
     SecurityStore securityStore;
     OriginalityStore originalityStore;
+    BackupStore backupStore;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("moduleCatalog"), loadModuleCatalog());
     engine.rootContext()->setContextProperty(QStringLiteral("boardStore"), &boardStore);
@@ -97,6 +99,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("accessibilityStore"), &accessibilityStore);
     engine.rootContext()->setContextProperty(QStringLiteral("securityStore"), &securityStore);
     engine.rootContext()->setContextProperty(QStringLiteral("originalityStore"), &originalityStore);
+    engine.rootContext()->setContextProperty(QStringLiteral("backupStore"), &backupStore);
     engine.load(QUrl(QStringLiteral("qrc:/smarttouch/qml/Main.qml")));
 
     if (engine.rootObjects().isEmpty()) {

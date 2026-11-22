@@ -148,7 +148,7 @@ ApplicationWindow {
                         height: moduleGrid.cellHeight - 12
                         hoverEnabled: true
                         onClicked: {
-                            if (modelData.id === "originality-lab" && modelData.available) {
+                            if (modelData.id === "backup-recovery" && modelData.available) {\n                                pageStack.push(backupPage)\n                            } else if (modelData.id === "originality-lab" && modelData.available) {
                                 pageStack.push(originalityPage)
                                 originalityStore.load(lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : "")
                             } else if (modelData.id === "security" && modelData.available) {
@@ -2346,6 +2346,77 @@ ApplicationWindow {
                     color: "#9fb4c2"; font.pixelSize: 13 * accessibilityStore.textScale
                     wrapMode: Text.Wrap; Layout.fillWidth: true
                 }
+            }
+        }
+    }
+
+
+    Component {
+        id: backupPage
+        Item {
+            FolderDialog {
+                id: backupFolderPicker
+                title: qsTr("Choose a folder for the encrypted backup")
+                onAccepted: backupStore.createBackup(selectedFolder.toLocalFile(), backupPassphrase.text)
+            }
+            FolderDialog {
+                id: restoreFolderPicker
+                title: qsTr("Choose an encrypted SmartTouch backup folder")
+                onAccepted: backupStore.restoreBackup(selectedFolder.toLocalFile(), recoveryTarget.text, backupPassphrase.text)
+            }
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 22
+                spacing: 12
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Back"); Accessible.name: qsTr("Return to desktop"); onClicked: pageStack.pop() }
+                    Label { text: qsTr("Backup and Recovery"); color: "#f3f6f8"; font.pixelSize: 26 * accessibilityStore.textScale; font.bold: true }
+                    Item { Layout.fillWidth: true }
+                }
+                Label {
+                    text: qsTr("Back up classroom application data to removable storage. A passphrase of at least 12 characters encrypts the backup.")
+                    color: "#b8c8d0"; font.pixelSize: 15 * accessibilityStore.textScale
+                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                TextField {
+                    id: backupPassphrase
+                    placeholderText: qsTr("Backup passphrase (12+ characters)")
+                    echoMode: TextInput.Password; maximumLength: 128
+                    Layout.fillWidth: true; Layout.maximumWidth: 720
+                    Accessible.name: qsTr("Backup encryption passphrase")
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button { text: qsTr("Create encrypted backup"); Accessible.name: qsTr("Create encrypted backup"); onClicked: backupFolderPicker.open() }
+                    Item { Layout.fillWidth: true }
+                }
+                Label {
+                    text: qsTr("Recover into a new folder")
+                    color: "#f3f6f8"; font.pixelSize: 18 * accessibilityStore.textScale; font.bold: true
+                }
+                TextField {
+                    id: recoveryTarget
+                    placeholderText: qsTr("Recovery destination folder path")
+                    Layout.fillWidth: true; maximumLength: 1024
+                    Accessible.name: qsTr("Recovery destination folder")
+                }
+                Button {
+                    text: qsTr("Choose backup and recover files")
+                    Accessible.name: qsTr("Choose backup and recover files")
+                    onClicked: restoreFolderPicker.open()
+                }
+                Label {
+                    text: qsTr("Restore writes recovered files into a new directory and leaves the active application data untouched. It does not restore settings or the operating system.")
+                    color: "#b8c8d0"; font.pixelSize: 14 * accessibilityStore.textScale
+                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                Label {
+                    text: backupStore.lastError.length > 0 ? backupStore.lastError : backupStore.status
+                    color: backupStore.lastError.length > 0 ? "#ffb4a8" : "#7cd0bd"
+                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+                Item { Layout.fillHeight: true }
             }
         }
     }
