@@ -124,6 +124,7 @@ bool LessonStore::renameLesson(const QString &id, const QString &title)
         setError(tr("Lesson metadata is invalid."));
         return false;
     }
+    file.close();
     QJsonObject manifest = document.object();
     manifest.insert(QStringLiteral("title"), safeTitle);
     manifest.insert(QStringLiteral("updatedAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs));
