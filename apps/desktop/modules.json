@@ -38,8 +38,8 @@
   {
     "id": "multi-view",
     "name": "SmartTouch Multi-View",
-    "description": "Arrange lesson content in one workspace",
-    "available": false
+    "description": "View lesson notes beside the shared touch whiteboard",
+    "available": true
   },
   {
     "id": "explain-mode",

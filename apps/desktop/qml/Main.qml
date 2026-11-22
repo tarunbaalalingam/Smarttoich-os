@@ -158,6 +158,9 @@ ApplicationWindow {
                                 pageStack.push(continuityPage)
                                 continuityStore.refresh()
                                 window.statusMessage = qsTr("SmartTouch Continuity opened")
+                            } else if (modelData.id === "multi-view" && modelData.available) {
+                                pageStack.push(multiViewPage)
+                                window.statusMessage = qsTr("SmartTouch Multi-View opened")
                             } else if (modelData.id === "classroom-bridge" && modelData.available) {
                                 pageStack.push(classroomBridgePage)
                             } else if (modelData.id === "desktop") {
@@ -666,6 +669,269 @@ ApplicationWindow {
                             color: "#91a4af"; font.pixelSize: 15; wrapMode: Text.Wrap; Layout.fillWidth: true
                         }
                         Item { Layout.fillHeight: true }
+                    }
+                }
+            }
+        }
+    }
+
+
+    Component {
+        id: multiViewPage
+
+        Item {
+            id: multiRoot
+            property string selectedLessonId: lessonStore.lessons.length > 0 ? lessonStore.lessons[0].id : ""
+            property var notes: []
+            property var strokes: []
+            property string inkColor: "#18324a"
+
+            function refreshNotes() {
+                if (selectedLessonId.length === 0) {
+                    notes = []
+                    return
+                }
+                notes = memoryStore.search(selectedLessonId, noteSearch.text)
+            }
+
+            Component.onCompleted: {
+                strokes = boardStore.loadBoard()
+                refreshNotes()
+            }
+            onStrokesChanged: drawingCanvas.requestPaint()
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 12
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Button {
+                        text: qsTr("Back")
+                        Accessible.name: qsTr("Return to desktop")
+                        onClicked: pageStack.pop()
+                    }
+                    Label {
+                        text: qsTr("Multi-View")
+                        color: "#f3f6f8"
+                        font.pixelSize: 26
+                        font.bold: true
+                    }
+                    Item { Layout.fillWidth: true }
+                    Button {
+                        text: qsTr("Save board")
+                        Accessible.name: qsTr("Save whiteboard from multi-view")
+                        onClicked: {
+                            if (boardStore.saveBoard(multiRoot.strokes))
+                                window.statusMessage = qsTr("Whiteboard saved on this device")
+                            else
+                                window.statusMessage = boardStore.lastError()
+                        }
+                    }
+                    Button {
+                        text: qsTr("Clear")
+                        onClicked: {
+                            multiRoot.strokes = []
+                            window.statusMessage = qsTr("Canvas cleared. Save board to replace the saved state.")
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: multiRoot.width * 0.37
+                        Layout.minimumWidth: 250
+                        radius: 14
+                        color: "#1b2a35"
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 16
+                            spacing: 10
+                            Label {
+                                text: qsTr("Lesson notes")
+                                color: "#f3f6f8"
+                                font.pixelSize: 20
+                                font.bold: true
+                            }
+                            ComboBox {
+                                id: multiLessonPicker
+                                Layout.fillWidth: true
+                                model: lessonStore.lessons
+                                textRole: "title"
+                                valueRole: "id"
+                                Accessible.name: qsTr("Lesson shown in multi-view")
+                                onCurrentValueChanged: {
+                                    multiRoot.selectedLessonId = currentValue || ""
+                                    multiRoot.refreshNotes()
+                                }
+                                Component.onCompleted: currentIndex = count > 0 ? 0 : -1
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                TextField {
+                                    id: noteSearch
+                                    Layout.fillWidth: true
+                                    placeholderText: qsTr("Search notes")
+                                    Accessible.name: qsTr("Search notes in selected lesson")
+                                    onAccepted: multiRoot.refreshNotes()
+                                }
+                                Button {
+                                    text: qsTr("Search")
+                                    onClicked: multiRoot.refreshNotes()
+                                }
+                            }
+                            Label {
+                                text: memoryStore.lastError
+                                color: "#ffb4a8"
+                                visible: text.length > 0
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                            }
+                            ListView {
+                                id: multiNotes
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                model: multiRoot.notes
+                                spacing: 8
+                                boundsBehavior: Flickable.StopAtBounds
+                                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    width: multiNotes.width
+                                    height: Math.max(68, noteContents.implicitHeight + 18)
+                                    radius: 10
+                                    color: "#243b47"
+                                    ColumnLayout {
+                                        id: noteContents
+                                        anchors.fill: parent
+                                        anchors.margins: 10
+                                        Label {
+                                            text: modelData.title
+                                            color: "#f3f6f8"
+                                            font.pixelSize: 16
+                                            font.bold: true
+                                            wrapMode: Text.Wrap
+                                            Layout.fillWidth: true
+                                        }
+                                        Label {
+                                            text: modelData.body
+                                            color: "#c2d0d7"
+                                            font.pixelSize: 14
+                                            wrapMode: Text.Wrap
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+                                Label {
+                                    anchors.centerIn: parent
+                                    visible: multiNotes.count === 0
+                                    text: qsTr("No matching notes in this lesson.")
+                                    color: "#aebdc6"
+                                }
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: multiRoot.width * 0.63
+                        spacing: 10
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                text: qsTr("Whiteboard")
+                                color: "#f3f6f8"
+                                font.pixelSize: 20
+                                font.bold: true
+                            }
+                            Item { Layout.fillWidth: true }
+                            Button { text: qsTr("Ink"); onClicked: multiRoot.inkColor = "#18324a" }
+                            Button { text: qsTr("Red"); onClicked: multiRoot.inkColor = "#b8323c" }
+                            Button { text: qsTr("Green"); onClicked: multiRoot.inkColor = "#1f7a68" }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: 12
+                            color: "#f7f7f2"
+                            clip: true
+                            Canvas {
+                                id: drawingCanvas
+                                anchors.fill: parent
+                                anchors.margins: 2
+                                onPaint: {
+                                    const context = getContext("2d")
+                                    context.clearRect(0, 0, width, height)
+                                    context.fillStyle = "#f7f7f2"
+                                    context.fillRect(0, 0, width, height)
+                                    for (let index = 0; index < multiRoot.strokes.length; ++index) {
+                                        const stroke = multiRoot.strokes[index]
+                                        if (!stroke.points || stroke.points.length === 0)
+                                            continue
+                                        context.beginPath()
+                                        context.strokeStyle = stroke.color
+                                        context.fillStyle = stroke.color
+                                        context.lineWidth = Math.max(2, stroke.width * width)
+                                        context.lineCap = "round"
+                                        context.lineJoin = "round"
+                                        const first = stroke.points[0]
+                                        context.moveTo(first.x * width, first.y * height)
+                                        if (stroke.points.length === 1) {
+                                            context.arc(first.x * width, first.y * height,
+                                                        context.lineWidth / 2, 0, Math.PI * 2)
+                                            context.fill()
+                                        } else {
+                                            for (let point = 1; point < stroke.points.length; ++point)
+                                                context.lineTo(stroke.points[point].x * width,
+                                                               stroke.points[point].y * height)
+                                            context.stroke()
+                                        }
+                                    }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    preventStealing: true
+                                    function normalizedPoint(x, y) {
+                                        return { "x": Math.max(0, Math.min(1, x / width)),
+                                                 "y": Math.max(0, Math.min(1, y / height)) }
+                                    }
+                                    onPressed: function(mouse) {
+                                        const next = multiRoot.strokes.slice()
+                                        next.push({ "color": multiRoot.inkColor, "width": 0.004,
+                                                    "points": [normalizedPoint(mouse.x, mouse.y)] })
+                                        multiRoot.strokes = next
+                                    }
+                                    onPositionChanged: function(mouse) {
+                                        if (!pressed || multiRoot.strokes.length === 0)
+                                            return
+                                        const next = multiRoot.strokes.slice()
+                                        const active = next.pop()
+                                        const points = active.points.slice()
+                                        points.push(normalizedPoint(mouse.x, mouse.y))
+                                        next.push({ "color": active.color, "width": active.width, "points": points })
+                                        multiRoot.strokes = next
+                                    }
+                                }
+                            }
+                        }
+                        Label {
+                            text: qsTr("Notes are local to the selected lesson. The board uses the shared saved whiteboard.")
+                            color: "#9fb4c2"
+                            font.pixelSize: 13
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
                     }
                 }
             }
